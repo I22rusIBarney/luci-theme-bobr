@@ -961,3 +961,21 @@ body.bobr .assoclist .ifacebadge { flex-direction: row; align-items: center; gap
 body.bobr .network-status-table .ifacebox-body > span { display: block; text-align: left; }
 body.bobr .network-status-table .ifacebox { text-align: left; }
 body.bobr .assoclist .td > span > span { white-space: nowrap; }
+
+/* ---------- Приложение на экране «Домой» (iOS/Android) ---------- */
+/* Без viewport-fit=cover и вне режима приложения отступы равны нулю */
+header.topbar {
+	box-sizing: border-box;
+	padding-top: env(safe-area-inset-top, 0px);
+	min-height: calc(60px + env(safe-area-inset-top, 0px));
+}
+#sidebar {
+	padding-top: env(safe-area-inset-top, 0px);
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+#page { padding-bottom: env(safe-area-inset-bottom, 0px); }
+body.bobr-blank { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media (max-width: 860px) {
+	header.topbar { min-height: calc(56px + env(safe-area-inset-top, 0px)); }
+	body.bobr .cbi-page-actions { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+}
