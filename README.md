@@ -71,6 +71,15 @@ scp -O install-bobr-theme.sh root@192.168.1.1:/tmp/ && ssh root@192.168.1.1 'sh 
 make package/feeds/luci/luci-theme-bobr/compile
 ```
 
+## Приложение на экране «Домой»
+
+У темы есть иконка и манифест, поэтому веб-интерфейс можно добавить на экран телефона как приложение: оно откроется без адресной строки, со своей иконкой и названием «Роутер».
+
+- **iPhone:** открыть адрес роутера в Safari → «Поделиться» → «На экран „Домой“».
+- **Android:** Chrome → меню ⋮ → «Добавить на главный экран».
+
+Если иконка не появилась, выйдите из LuCI, обновите страницу и добавьте заново. Исходник иконки: `assets/app-icon.svg`.
+
 ## Удаление
 
 ```sh
@@ -101,6 +110,8 @@ uci set luci.main.mediaurlbase=/luci-static/bootstrap && uci commit luci && rm -
 luci-theme-bobr/
 ├── htdocs/luci-static/bobr/cascade.css       оформление (поверх bootstrap)
 ├── htdocs/luci-static/bobr/names.js          понятные названия
+├── htdocs/luci-static/bobr/manifest.json     манифест приложения на экране «Домой»
+├── htdocs/luci-static/bobr/icon-*.png        иконки приложения (180, 192, 512)
 ├── htdocs/luci-static/resources/menu-bobr.js боковое меню, вкладки, шапка
 ├── htdocs/luci-static/resources/view/bobr/dashboard.js   Панель
 ├── ucode/template/themes/bobr/*.ut           шаблоны страницы и входа

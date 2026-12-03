@@ -8,6 +8,13 @@ files = [
  ("/www/luci-static/resources/view/bobr/dashboard.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/dashboard.js"),
  ("/usr/share/luci/menu.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/luci/menu.d/luci-app-bobr-dashboard.json"),
  ("/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json"),
+ ("/www/luci-static/bobr/manifest.json", "luci-theme-bobr/htdocs/luci-static/bobr/manifest.json"),
+]
+# Картинки (иконка приложения на экране «Домой»): кладутся в установщик как base64
+binfiles = [
+ ("/www/luci-static/bobr/icon-180.png", "luci-theme-bobr/htdocs/luci-static/bobr/icon-180.png"),
+ ("/www/luci-static/bobr/icon-192.png", "luci-theme-bobr/htdocs/luci-static/bobr/icon-192.png"),
+ ("/www/luci-static/bobr/icon-512.png", "luci-theme-bobr/htdocs/luci-static/bobr/icon-512.png"),
 ]
 out = ['#!/bin/sh',
 '# Тема «Бобр» для LuCI (OpenWrt 23.05) + Панель в духе Keenetic.',
@@ -27,6 +34,17 @@ for dst, src in files:
     body = open(src).read()
     assert 'BOBR_EOF' not in body
     out += [f"cat > {dst} <<'BOBR_EOF'", body.rstrip('\n'), 'BOBR_EOF']
+import base64, textwrap
+out += [
+'# base64 -d есть не во всех сборках BusyBox; тогда декодируем через ucode (он есть в OpenWrt 23.05)',
+'bobr_unb64() {',
+'  if command -v base64 >/dev/null 2>&1; then base64 -d > "$1"',
+"  else ucode -e 'import { stdin, stdout } from \"fs\"; stdout.write(b64dec(replace(stdin.read(\"all\"), /[^A-Za-z0-9+\\/=]/g, \"\")));' > \"$1\"; fi",
+'}',
+'bobr_check() { [ "$(wc -c < "$1" 2>/dev/null)" = "$2" ] || { echo "    Иконка $1 не распаковалась — тема работает, но без иконки приложения."; rm -f "$1"; }; }']
+for dst, src in binfiles:
+    data = open(src, 'rb').read()
+    out += [f"bobr_unb64 {dst} <<'BOBR_B64' || true"] + textwrap.wrap(base64.b64encode(data).decode(), 76) + ['BOBR_B64', f'bobr_check {dst} {len(data)}']
 out += [
 'uci set luci.themes.Bobr=/luci-static/bobr',
 'uci set luci.main.mediaurlbase=/luci-static/bobr',
