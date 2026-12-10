@@ -1,6 +1,7 @@
 #!/bin/sh
-# Тема «Бобр» для LuCI (OpenWrt 23.05) + Панель в духе Keenetic.
+# Тема «Бобр» для LuCI (OpenWrt 23.05 – 25.12) + Панель в духе Keenetic + русский язык.
 # Установка:  sh install-bobr-theme.sh        Откат на стандартную тему:  sh install-bobr-theme.sh --remove
+# Без установки русского языка:  BOBR_NO_RU=1 sh install-bobr-theme.sh
 set -e
 if [ "$1" = "--remove" ]; then
   uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci -q delete luci.themes.Bobr || true; uci commit luci
@@ -10,7 +11,7 @@ if [ "$1" = "--remove" ]; then
   /etc/init.d/rpcd restart
   echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0
 fi
-[ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: opkg install luci-theme-bootstrap"; exit 1; }
+[ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }
 mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/view/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d
 cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 {#
@@ -3388,6 +3389,26 @@ AKrn/9/s+M/kANX1/zd8/e9/J2ogp3r+X9XW/0IBVMd/Fc3/IoDq+X9Vzf8sgOr5f5XN/ySA6vl/
 QmCC
 BOBR_B64
 bobr_check /www/luci-static/bobr/icon-512.png 49251
+# Русский язык: перевод LuCI и всех установленных приложений luci-app-*
+bobr_ru() {
+  [ "$BOBR_NO_RU" = 1 ] && return 0
+  if command -v apk >/dev/null 2>&1; then
+    bobr_add() { apk add "$1" >/dev/null 2>&1; }; bobr_list() { apk info 2>/dev/null; }; bobr_upd() { apk update >/dev/null 2>&1; }
+  elif command -v opkg >/dev/null 2>&1; then
+    bobr_add() { opkg install "$1" >/dev/null 2>&1; }; bobr_list() { opkg list-installed 2>/dev/null | cut -d" " -f1; }; bobr_upd() { opkg update >/dev/null 2>&1; }
+  else return 0; fi
+  echo "Ставлю русский язык (нужен интернет на роутере)..."
+  if ! bobr_upd; then
+    echo "    Нет доступа к репозиторию OpenWrt: русский язык не установлен. Тема работает, запустите установщик ещё раз, когда появится интернет."
+    return 0
+  fi
+  ok=""; for p in luci-i18n-base-ru $(bobr_list | sed -nE "s/^luci-app-(.+)$/luci-i18n-\1-ru/p" | sort -u); do
+    bobr_add "$p" && ok="$ok ${p#luci-i18n-}"
+  done
+  uci set luci.main.lang=ru
+  echo "    Русский язык включён:${ok:- нет пакетов}" | sed "s/-ru//g"
+}
+bobr_ru || true
 uci set luci.themes.Bobr=/luci-static/bobr
 uci set luci.main.mediaurlbase=/luci-static/bobr
 uci commit luci
@@ -3395,4 +3416,5 @@ rm -rf /tmp/luci-*
 /etc/init.d/rpcd restart
 echo "Готово: тема «Бобр» и Панель установлены."
 echo "Выйдите из веб-интерфейса и войдите снова, затем обновите страницу: Cmd+Shift+R."
+echo "Поставили новое приложение LuCI? Запустите установщик ещё раз, чтобы перевести и его."
 echo "Вернуть стандартную тему:  sh /root/install-bobr-theme.sh --remove"
