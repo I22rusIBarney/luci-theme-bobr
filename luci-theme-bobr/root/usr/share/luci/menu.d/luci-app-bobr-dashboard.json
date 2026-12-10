@@ -12,9 +12,55 @@
 			]
 		}
 	},
-	"admin/system/bobr-wizard": {
+	"admin/bobr": {
+		"title": "Простые настройки",
+		"order": 5,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/bobr/internet": {
+		"title": "Интернет",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "bobr/internet"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-wizard"
+			]
+		}
+	},
+	"admin/bobr/wifi": {
+		"title": "Мои сети и Wi-Fi",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "bobr/wifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-wizard"
+			]
+		}
+	},
+	"admin/bobr/devices": {
+		"title": "Список устройств",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "bobr/devices"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-wizard"
+			]
+		}
+	},
+	"admin/bobr/wizard": {
 		"title": "Мастер настройки",
-		"order": 1,
+		"order": 40,
 		"action": {
 			"type": "view",
 			"path": "bobr/wizard"

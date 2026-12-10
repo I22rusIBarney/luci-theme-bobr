@@ -195,7 +195,7 @@ return view.extend({
 		return uci.load('luci').catch(() => null).then(() => {
 			if (uci.get('luci', 'bobr', 'wizard') != '1' && !sessionStorage.getItem('bobr-wizard-seen')) {
 				try { sessionStorage.setItem('bobr-wizard-seen', '1'); } catch (e) {}
-				location.href = L.url('admin/system/bobr-wizard');
+				location.href = L.url('admin/bobr/wizard');
 				return new Promise(() => {});
 			}
 			return this.loadAll();
@@ -338,7 +338,7 @@ return view.extend({
 							' · клиентов: ' + clients
 						])
 					]),
-					E('a', { 'class': 'bd-btn', 'href': L.url('admin/network/wireless') }, [ 'Настроить' ])
+					E('a', { 'class': 'bd-btn', 'href': L.url('admin/bobr/wifi') }, [ 'Настроить' ])
 				]));
 			});
 		});
