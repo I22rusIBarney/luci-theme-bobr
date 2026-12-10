@@ -1326,8 +1326,17 @@ cat > /www/luci-static/bobr/names.js <<'BOBR_EOF'
 			b = b || BANDS[rm[1]];
 			if (b) n = t.replace(rm[1], 'Wi-Fi ' + b);
 		}
-		else if (/(Мбит\/с|Mbit\/s)/.test(t) && /MCS|NSS|GI/.test(t)) {
-			n = t.replace(/,\s*(?:HE-|VHT-)?(?:MCS|NSS)\s*\d+/g, '').replace(/,\s*(?:Короткий GI|Short GI)/g, '');
+		else if (/MCS|NSS|GI/.test(t) && /(Мбит\/с|Mbit\/s|GI)/.test(t)) {
+			/* LuCI 25.12 склеивает слова неразрывным пробелом: «Короткий\u00a0GI» — \s его тоже ловит */
+			n = t.replace(/,\s*(?:HE-|VHT-|EHT-)?(?:MCS|NSS)\s*\d+/g, '').replace(/,?\s*(?:Короткий|Short)\s+GI/g, '');
+		}
+		else if (el.nodeName == 'STRONG' && el.parentNode && el.parentNode.nodeName == 'BIG' && /802\.11[a-z]+(?:\/[a-z]+)*\s*$/i.test(t)) {
+			/* «Qualcomm Atheros IPQ8074 802.11ac/ax/n» → «Wi-Fi 5 ГГц — быстрая сеть рядом с роутером»; модель — во всплывающей подсказке */
+			var hb = bandOf(t);
+			if (hb) {
+				el.title = t.trim();
+				n = 'Wi-Fi ' + hb + (hb == '2,4 ГГц' ? ' — дальше бьёт, подходит для умных устройств' : ' — быстрее, лучше рядом с роутером');
+			}
 		}
 		else if (/^\s*Master\s*$/.test(t)) {
 			n = t.replace('Master', 'Точка доступа');
