@@ -90,7 +90,7 @@ return view.extend({
 			const dns = f.dns.value.trim().split(/[\s,;]+/).filter(x => x);
 			if (dns.length) uci.set('network', wan, 'dns', dns);
 		}
-		return bk.applyNow().then(() => {
+		return bk.applyWithDialog(null, 'Применяем настройки интернета').then(() => {
 			ui.addNotification(null, E('p', {}, [ 'Сохранено. Подключение перезапускается — состояние обновится через несколько секунд.' ]), 'info');
 			return uci.load('network');
 		}).catch(e => { this.err.textContent = e.message; });

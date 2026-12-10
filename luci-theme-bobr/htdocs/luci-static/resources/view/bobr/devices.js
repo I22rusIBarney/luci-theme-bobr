@@ -129,7 +129,7 @@ return view.extend({
 	},
 
 	commit() {
-		return bk.applyNow().then(() => uci.load('dhcp')).then(() => this.fetch()).then(d => {
+		return bk.applySafe(null).then(() => uci.load('dhcp')).then(() => this.fetch()).then(d => {
 			this.data = d;
 			ui.hideModal();
 			this.paint();

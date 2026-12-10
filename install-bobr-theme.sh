@@ -2495,7 +2495,7 @@ return view.extend({
 		const run = () => {
 			box.innerHTML = '';
 			const a = line('wait', 'Применяем настройки интернета…');
-			return Promise.resolve(st.wan ? (this.writeInternet(), bk.applyNow()) : null).then(() => {
+			return Promise.resolve(st.wan ? (this.writeInternet(), bk.applySafe(null)) : null).then(() => {
 				a.replaceWith(bk.status('ok', 'Настройки применены'));
 				const b = line('wait', 'Ждём ответа от провайдера…');
 				return bk.waitFor(() => bk.wanStatus().then(s => s.up && (s['ipv4-address'] || []).length), 45).then(up => {
@@ -2609,8 +2609,12 @@ return view.extend({
 			st.radios = bk.radios();
 			this.writeWifi();
 			this.markDone();
-			return bk.applyNow().catch(() => null);
-		}).then(() => {
+			return bk.applyWithDialog(() => bk.wifiHealthy(), 'Применяем настройки').catch(() => ({ ok: false }));
+		}).then(res => {
+			if (res && res.ok === false) {
+				this.nextBtn.disabled = false;
+				throw new Error('Wi-Fi не запустился с этими настройками, роутер вернул прежние. Вернитесь на шаг Wi-Fi и попробуйте другую защиту.');
+			}
 			this.stage.innerHTML = '';
 			this.stage.appendChild(E('div', { 'class': 'bk-card bw-hero' }, [
 				E('div', { 'class': 'bw-logo' }, [ bk.ico('check') ]),
@@ -2700,7 +2704,7 @@ return view.extend({
 			const lv = live[r.name] || {}, li = (lv.interfaces || []).find(i => i.section == r.iface?.['.name']) || {};
 			const ch = li.iwinfo?.channel || lv.iwinfo?.channel;
 			const sw = bk.switchEl(r.dev.disabled != '1');
-			const chans = [ [ 'auto', 'Автоматически' ] ].concat((bk.CHANNELS[r.band] || []).map(c => [ String(c), 'Канал ' + c ]));
+			const chans = [ [ 'auto', 'Автоматически' ] ].concat((bk.CHANNELS[r.band] || []).map(c => [ String(c), 'Канал ' + c + (bk.isDFS(c) ? ' — DFS, включается дольше' : [ 1, 6, 11, 36, 40, 44, 48 ].includes(c) ? ' — рекомендуется' : '') ]));
 			const chSel = bk.select(chans, r.dev.channel || 'auto');
 			const pre = (r.dev.htmode || 'HE20').replace(/\d+$/, '') || 'HE';
 			const widths = r.band == '2,4 ГГц'
@@ -2708,7 +2712,7 @@ return view.extend({
 				: [ [ pre + '80', '80 МГц — быстрее (рекомендуется)' ], [ pre + '40', '40 МГц' ], [ pre + '20', '20 МГц — дальше и стабильнее' ] ];
 			const wSel = bk.select(widths, widths.some(w => w[0] == r.dev.htmode) ? r.dev.htmode : widths[0][0]);
 			f.bands[r.name] = { sw: sw, ch: chSel, w: wSel, w0: wSel.value };
-			const more = E('div', { 'class': 'bk-grid', 'style': 'display:none;margin-top:12px' }, [ bk.field('Канал', chSel, 'Автоматически — роутер сам выберет свободный.'), bk.field('Ширина канала', wSel) ]);
+			const more = E('div', { 'class': 'bk-grid', 'style': 'display:none;margin-top:12px' }, [ bk.field('Канал', chSel, r.band == '2,4 ГГц' ? 'Лучше 1, 6 или 11 — они не мешают друг другу.' : 'Лучше 36–48: их видят все устройства. DFS-каналы сначала минуту проверяют радары.'), bk.field('Ширина канала', wSel) ]);
 			const link = E('button', { 'type': 'button', 'class': 'bk-more' }, [ 'Канал и ширина' ]);
 			link.addEventListener('click', () => { more.style.display = more.style.display ? '' : 'none'; });
 			const sub = r.dev.disabled == '1' ? 'Выключен' : [ ch ? 'канал ' + ch : null, li.clients != null ? 'устройств: ' + li.clients : null ].filter(x => x).join(' · ') || 'Включён';
@@ -2733,7 +2737,7 @@ return view.extend({
 		this.err = E('p', { 'class': 'bk-err' });
 		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);
 
-		return bk.page('Мои сети и Wi-Fi', 'Если вы подключены по Wi-Fi и меняете имя или пароль, связь на минуту пропадёт — подключитесь к сети заново.', [
+		return bk.page('Мои сети и Wi-Fi', 'Защита от ошибок: если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Меняете имя или пароль, сидя на Wi-Fi, — переподключитесь к сети за это время.', [
 			home, bands, guest, this.err,
 			E('div', { 'class': 'bk-actions' }, [ E('a', { 'class': 'bk-more', 'href': L.url('admin/network/wireless') }, [ 'Расширенные настройки Wi-Fi' ]), E('div', { 'class': 'bk-right' }, [ save ]) ])
 		]);
@@ -2777,9 +2781,15 @@ return view.extend({
 
 		this.saveGuest(gn, gk);
 
-		return bk.applyNow().then(() => {
-			ui.addNotification(null, E('p', {}, [ 'Настройки Wi-Fi сохранены.' ]), 'info');
-			setTimeout(() => location.reload(), 1500);
+		return bk.applyWithDialog(() => bk.wifiHealthy(), 'Применяем настройки Wi-Fi').then(res => {
+			if (res.ok) {
+				ui.addNotification(null, E('p', {}, [ 'Готово, Wi-Fi работает с новыми настройками.' ]), 'info');
+				setTimeout(() => location.reload(), 1200);
+			}
+			else {
+				this.err.textContent = 'Wi-Fi не запустился с этими настройками, поэтому роутер вернул прежние. Попробуйте другой канал или ширину — или оставьте «Автоматически».';
+				setTimeout(() => location.reload(), 6000);
+			}
 		}).catch(e => { this.err.textContent = e.message; });
 	},
 
@@ -2946,7 +2956,7 @@ return view.extend({
 			const dns = f.dns.value.trim().split(/[\s,;]+/).filter(x => x);
 			if (dns.length) uci.set('network', wan, 'dns', dns);
 		}
-		return bk.applyNow().then(() => {
+		return bk.applyWithDialog(null, 'Применяем настройки интернета').then(() => {
 			ui.addNotification(null, E('p', {}, [ 'Сохранено. Подключение перезапускается — состояние обновится через несколько секунд.' ]), 'info');
 			return uci.load('network');
 		}).catch(e => { this.err.textContent = e.message; });
@@ -3089,7 +3099,7 @@ return view.extend({
 	},
 
 	commit() {
-		return bk.applyNow().then(() => uci.load('dhcp')).then(() => this.fetch()).then(d => {
+		return bk.applySafe(null).then(() => uci.load('dhcp')).then(() => this.fetch()).then(d => {
 			this.data = d;
 			ui.hideModal();
 			this.paint();
@@ -3108,12 +3118,14 @@ cat > /www/luci-static/resources/bobr/common.js <<'BOBR_EOF'
 'require rpc';
 'require fs';
 'require request';
+'require ui';
 
 /* Тема «Бобр»: общие кусочки для простых страниц (мастер, Интернет, Wi-Fi, устройства).
  * Один стиль, одни поля, одно «применить без перезагрузки страницы». */
 
 const callIfaceStatus = rpc.declare({ object: 'network.interface', method: 'status', params: [ 'interface' ], expect: { '': {} } });
 const callDevStatus   = rpc.declare({ object: 'network.device', method: 'status', params: [ 'name' ], expect: { '': {} } });
+const callWifiStatus  = rpc.declare({ object: 'network.wireless', method: 'status', expect: { '': {} } });
 
 const ZONES = [
 	[ 'Europe/Kaliningrad', 'EET-2', 'Калининград', 2 ],
@@ -3136,6 +3148,9 @@ const CHANNELS = {
 	'2,4 ГГц': [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 ],
 	'5 ГГц': [ 36, 40, 44, 48, 52, 56, 60, 64, 132, 136, 140, 144, 149, 153, 157, 161, 165 ]
 };
+
+/* Каналы 52–144 — DFS: роутер сначала минуту слушает радары и может сам сменить канал */
+const DFS = c => c >= 52 && c <= 144;
 
 const PATHS = {
 	check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -3232,6 +3247,7 @@ function svgIco(name) {
 return baseclass.extend({
 	ZONES: ZONES,
 	CHANNELS: CHANNELS,
+	isDFS: DFS,
 
 	ico: svgIco,
 
@@ -3388,6 +3404,68 @@ return baseclass.extend({
 				throw new Error('Роутер не принял настройки (код ' + r.status + ').');
 			return new Promise(res => setTimeout(res, 3000));
 		}).then(() => uci.unload([ 'network', 'wireless', 'system', 'dhcp', 'firewall', 'luci' ]));
+	},
+
+	/* Wi-Fi в порядке: каждый включённый радиомодуль поднялся, у каждой включённой сети есть интерфейс */
+	wifiHealthy() {
+		return callWifiStatus().then(st => {
+			const radios = Object.keys(st || {});
+			if (!radios.length) return true;
+			return radios.every(r => {
+				const x = st[r];
+				if (x.disabled || x.config?.disabled) return true;
+				if (!x.up || x.pending) return false;
+				return (x.interfaces || []).every(i => i.config?.disabled || i.ifname);
+			});
+		});
+	},
+
+	/* Применить с защитой, как «Применить с проверкой» в LuCI, только умнее:
+	 * роутер сам вернёт прежние настройки через ~90 с, если страница не подтвердит, что всё работает.
+	 * Подтверждаем, только когда check() вернул true (например, Wi-Fi поднялся).
+	 * Если связь пропала (вы были на Wi-Fi, а он не поднялся) — подтвердить некому, и откат случится сам. */
+	applySafe(check, say) {
+		const rb = (+L.env.apply_rollback || 90) * 1000, hold = (+L.env.apply_holdoff || 4) * 1000;
+		const sleep = ms => new Promise(r => setTimeout(r, ms));
+		say = say || (() => {});
+		let tok = null, deadline = 0;
+
+		return uci.save().then(() => request.request(L.url('admin/uci/apply_rollback'), {
+			method: 'post', query: { sid: L.env.sessionid, token: L.env.token }
+		})).then(r => {
+			if (r.status == 204) return { ok: true, nothing: true };
+			if (r.status != 200) throw new Error('Роутер не принял настройки (код ' + r.status + ').');
+			try { tok = r.json(); } catch (e) {}
+			deadline = Date.now() + rb;
+			say('Применяем и проверяем, что всё работает…');
+
+			const loop = () => {
+				const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+				if (Date.now() > deadline - 4000) return { ok: false };
+				return Promise.resolve(check ? check() : true).catch(() => false).then(good => {
+					if (!good) { say('Ждём, пока всё запустится… (осталось ' + left + ' с, потом роутер вернёт прежние настройки)'); return sleep(3000).then(loop); }
+					return request.request(L.url('admin/uci/confirm'), { method: 'post', timeout: 5000, query: tok || {} })
+						.then(c => (c.status == 200 || c.status == 204) ? { ok: true } : sleep(2000).then(loop), () => sleep(2000).then(loop));
+				});
+			};
+			return sleep(hold).then(loop);
+		}).then(res => {
+			if (res.ok) return res;
+			say('Не заработало — роутер возвращает прежние настройки…');
+			return sleep(Math.max(0, deadline - Date.now()) + 8000).then(() => res);
+		}).finally(() => uci.unload([ 'network', 'wireless', 'system', 'dhcp', 'firewall', 'luci' ]));
+	},
+
+	/* Окно с ходом применения; вернёт результат applySafe */
+	applyWithDialog(check, title) {
+		const text = E('span', {}, [ 'Сохраняем…' ]);
+		ui.showModal(title || 'Применяем настройки', [
+			E('div', { 'style': 'display:flex;gap:12px;align-items:center;padding:6px 0' }, [ E('span', { 'class': 'spinning', 'style': 'min-width:20px;min-height:20px' }), text ])
+		]);
+		return this.applySafe(check, t => { text.textContent = t; }).then(res => {
+			ui.hideModal();
+			return res;
+		}, e => { ui.hideModal(); throw e; });
 	},
 
 	/* Подождать, пока условие станет истинным (опрос раз в 2 с) */
@@ -3583,6 +3661,9 @@ cat > /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 				],
 				"file": [
 					"exec"
+				],
+				"network.wireless": [
+					"status"
 				]
 			},
 			"file": {

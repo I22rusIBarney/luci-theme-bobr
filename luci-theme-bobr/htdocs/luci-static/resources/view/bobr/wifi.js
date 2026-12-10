@@ -71,7 +71,7 @@ return view.extend({
 			const lv = live[r.name] || {}, li = (lv.interfaces || []).find(i => i.section == r.iface?.['.name']) || {};
 			const ch = li.iwinfo?.channel || lv.iwinfo?.channel;
 			const sw = bk.switchEl(r.dev.disabled != '1');
-			const chans = [ [ 'auto', 'Автоматически' ] ].concat((bk.CHANNELS[r.band] || []).map(c => [ String(c), 'Канал ' + c ]));
+			const chans = [ [ 'auto', 'Автоматически' ] ].concat((bk.CHANNELS[r.band] || []).map(c => [ String(c), 'Канал ' + c + (bk.isDFS(c) ? ' — DFS, включается дольше' : [ 1, 6, 11, 36, 40, 44, 48 ].includes(c) ? ' — рекомендуется' : '') ]));
 			const chSel = bk.select(chans, r.dev.channel || 'auto');
 			const pre = (r.dev.htmode || 'HE20').replace(/\d+$/, '') || 'HE';
 			const widths = r.band == '2,4 ГГц'
@@ -79,7 +79,7 @@ return view.extend({
 				: [ [ pre + '80', '80 МГц — быстрее (рекомендуется)' ], [ pre + '40', '40 МГц' ], [ pre + '20', '20 МГц — дальше и стабильнее' ] ];
 			const wSel = bk.select(widths, widths.some(w => w[0] == r.dev.htmode) ? r.dev.htmode : widths[0][0]);
 			f.bands[r.name] = { sw: sw, ch: chSel, w: wSel, w0: wSel.value };
-			const more = E('div', { 'class': 'bk-grid', 'style': 'display:none;margin-top:12px' }, [ bk.field('Канал', chSel, 'Автоматически — роутер сам выберет свободный.'), bk.field('Ширина канала', wSel) ]);
+			const more = E('div', { 'class': 'bk-grid', 'style': 'display:none;margin-top:12px' }, [ bk.field('Канал', chSel, r.band == '2,4 ГГц' ? 'Лучше 1, 6 или 11 — они не мешают друг другу.' : 'Лучше 36–48: их видят все устройства. DFS-каналы сначала минуту проверяют радары.'), bk.field('Ширина канала', wSel) ]);
 			const link = E('button', { 'type': 'button', 'class': 'bk-more' }, [ 'Канал и ширина' ]);
 			link.addEventListener('click', () => { more.style.display = more.style.display ? '' : 'none'; });
 			const sub = r.dev.disabled == '1' ? 'Выключен' : [ ch ? 'канал ' + ch : null, li.clients != null ? 'устройств: ' + li.clients : null ].filter(x => x).join(' · ') || 'Включён';
@@ -104,7 +104,7 @@ return view.extend({
 		this.err = E('p', { 'class': 'bk-err' });
 		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);
 
-		return bk.page('Мои сети и Wi-Fi', 'Если вы подключены по Wi-Fi и меняете имя или пароль, связь на минуту пропадёт — подключитесь к сети заново.', [
+		return bk.page('Мои сети и Wi-Fi', 'Защита от ошибок: если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Меняете имя или пароль, сидя на Wi-Fi, — переподключитесь к сети за это время.', [
 			home, bands, guest, this.err,
 			E('div', { 'class': 'bk-actions' }, [ E('a', { 'class': 'bk-more', 'href': L.url('admin/network/wireless') }, [ 'Расширенные настройки Wi-Fi' ]), E('div', { 'class': 'bk-right' }, [ save ]) ])
 		]);
@@ -148,9 +148,15 @@ return view.extend({
 
 		this.saveGuest(gn, gk);
 
-		return bk.applyNow().then(() => {
-			ui.addNotification(null, E('p', {}, [ 'Настройки Wi-Fi сохранены.' ]), 'info');
-			setTimeout(() => location.reload(), 1500);
+		return bk.applyWithDialog(() => bk.wifiHealthy(), 'Применяем настройки Wi-Fi').then(res => {
+			if (res.ok) {
+				ui.addNotification(null, E('p', {}, [ 'Готово, Wi-Fi работает с новыми настройками.' ]), 'info');
+				setTimeout(() => location.reload(), 1200);
+			}
+			else {
+				this.err.textContent = 'Wi-Fi не запустился с этими настройками, поэтому роутер вернул прежние. Попробуйте другой канал или ширину — или оставьте «Автоматически».';
+				setTimeout(() => location.reload(), 6000);
+			}
 		}).catch(e => { this.err.textContent = e.message; });
 	},
 

@@ -4,12 +4,14 @@
 'require rpc';
 'require fs';
 'require request';
+'require ui';
 
 /* Тема «Бобр»: общие кусочки для простых страниц (мастер, Интернет, Wi-Fi, устройства).
  * Один стиль, одни поля, одно «применить без перезагрузки страницы». */
 
 const callIfaceStatus = rpc.declare({ object: 'network.interface', method: 'status', params: [ 'interface' ], expect: { '': {} } });
 const callDevStatus   = rpc.declare({ object: 'network.device', method: 'status', params: [ 'name' ], expect: { '': {} } });
+const callWifiStatus  = rpc.declare({ object: 'network.wireless', method: 'status', expect: { '': {} } });
 
 const ZONES = [
 	[ 'Europe/Kaliningrad', 'EET-2', 'Калининград', 2 ],
@@ -32,6 +34,9 @@ const CHANNELS = {
 	'2,4 ГГц': [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 ],
 	'5 ГГц': [ 36, 40, 44, 48, 52, 56, 60, 64, 132, 136, 140, 144, 149, 153, 157, 161, 165 ]
 };
+
+/* Каналы 52–144 — DFS: роутер сначала минуту слушает радары и может сам сменить канал */
+const DFS = c => c >= 52 && c <= 144;
 
 const PATHS = {
 	check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -128,6 +133,7 @@ function svgIco(name) {
 return baseclass.extend({
 	ZONES: ZONES,
 	CHANNELS: CHANNELS,
+	isDFS: DFS,
 
 	ico: svgIco,
 
@@ -284,6 +290,68 @@ return baseclass.extend({
 				throw new Error('Роутер не принял настройки (код ' + r.status + ').');
 			return new Promise(res => setTimeout(res, 3000));
 		}).then(() => uci.unload([ 'network', 'wireless', 'system', 'dhcp', 'firewall', 'luci' ]));
+	},
+
+	/* Wi-Fi в порядке: каждый включённый радиомодуль поднялся, у каждой включённой сети есть интерфейс */
+	wifiHealthy() {
+		return callWifiStatus().then(st => {
+			const radios = Object.keys(st || {});
+			if (!radios.length) return true;
+			return radios.every(r => {
+				const x = st[r];
+				if (x.disabled || x.config?.disabled) return true;
+				if (!x.up || x.pending) return false;
+				return (x.interfaces || []).every(i => i.config?.disabled || i.ifname);
+			});
+		});
+	},
+
+	/* Применить с защитой, как «Применить с проверкой» в LuCI, только умнее:
+	 * роутер сам вернёт прежние настройки через ~90 с, если страница не подтвердит, что всё работает.
+	 * Подтверждаем, только когда check() вернул true (например, Wi-Fi поднялся).
+	 * Если связь пропала (вы были на Wi-Fi, а он не поднялся) — подтвердить некому, и откат случится сам. */
+	applySafe(check, say) {
+		const rb = (+L.env.apply_rollback || 90) * 1000, hold = (+L.env.apply_holdoff || 4) * 1000;
+		const sleep = ms => new Promise(r => setTimeout(r, ms));
+		say = say || (() => {});
+		let tok = null, deadline = 0;
+
+		return uci.save().then(() => request.request(L.url('admin/uci/apply_rollback'), {
+			method: 'post', query: { sid: L.env.sessionid, token: L.env.token }
+		})).then(r => {
+			if (r.status == 204) return { ok: true, nothing: true };
+			if (r.status != 200) throw new Error('Роутер не принял настройки (код ' + r.status + ').');
+			try { tok = r.json(); } catch (e) {}
+			deadline = Date.now() + rb;
+			say('Применяем и проверяем, что всё работает…');
+
+			const loop = () => {
+				const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+				if (Date.now() > deadline - 4000) return { ok: false };
+				return Promise.resolve(check ? check() : true).catch(() => false).then(good => {
+					if (!good) { say('Ждём, пока всё запустится… (осталось ' + left + ' с, потом роутер вернёт прежние настройки)'); return sleep(3000).then(loop); }
+					return request.request(L.url('admin/uci/confirm'), { method: 'post', timeout: 5000, query: tok || {} })
+						.then(c => (c.status == 200 || c.status == 204) ? { ok: true } : sleep(2000).then(loop), () => sleep(2000).then(loop));
+				});
+			};
+			return sleep(hold).then(loop);
+		}).then(res => {
+			if (res.ok) return res;
+			say('Не заработало — роутер возвращает прежние настройки…');
+			return sleep(Math.max(0, deadline - Date.now()) + 8000).then(() => res);
+		}).finally(() => uci.unload([ 'network', 'wireless', 'system', 'dhcp', 'firewall', 'luci' ]));
+	},
+
+	/* Окно с ходом применения; вернёт результат applySafe */
+	applyWithDialog(check, title) {
+		const text = E('span', {}, [ 'Сохраняем…' ]);
+		ui.showModal(title || 'Применяем настройки', [
+			E('div', { 'style': 'display:flex;gap:12px;align-items:center;padding:6px 0' }, [ E('span', { 'class': 'spinning', 'style': 'min-width:20px;min-height:20px' }), text ])
+		]);
+		return this.applySafe(check, t => { text.textContent = t; }).then(res => {
+			ui.hideModal();
+			return res;
+		}, e => { ui.hideModal(); throw e; });
 	},
 
 	/* Подождать, пока условие станет истинным (опрос раз в 2 с) */

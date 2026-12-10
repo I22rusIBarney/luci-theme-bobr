@@ -243,7 +243,7 @@ return view.extend({
 		const run = () => {
 			box.innerHTML = '';
 			const a = line('wait', 'Применяем настройки интернета…');
-			return Promise.resolve(st.wan ? (this.writeInternet(), bk.applyNow()) : null).then(() => {
+			return Promise.resolve(st.wan ? (this.writeInternet(), bk.applySafe(null)) : null).then(() => {
 				a.replaceWith(bk.status('ok', 'Настройки применены'));
 				const b = line('wait', 'Ждём ответа от провайдера…');
 				return bk.waitFor(() => bk.wanStatus().then(s => s.up && (s['ipv4-address'] || []).length), 45).then(up => {
@@ -357,8 +357,12 @@ return view.extend({
 			st.radios = bk.radios();
 			this.writeWifi();
 			this.markDone();
-			return bk.applyNow().catch(() => null);
-		}).then(() => {
+			return bk.applyWithDialog(() => bk.wifiHealthy(), 'Применяем настройки').catch(() => ({ ok: false }));
+		}).then(res => {
+			if (res && res.ok === false) {
+				this.nextBtn.disabled = false;
+				throw new Error('Wi-Fi не запустился с этими настройками, роутер вернул прежние. Вернитесь на шаг Wi-Fi и попробуйте другую защиту.');
+			}
 			this.stage.innerHTML = '';
 			this.stage.appendChild(E('div', { 'class': 'bk-card bw-hero' }, [
 				E('div', { 'class': 'bw-logo' }, [ bk.ico('check') ]),
