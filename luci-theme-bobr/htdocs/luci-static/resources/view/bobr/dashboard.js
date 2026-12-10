@@ -191,6 +191,18 @@ return view.extend({
 	last: null,
 
 	load() {
+		/* Первый вход после установки темы — сразу в мастер настройки */
+		return uci.load('luci').catch(() => null).then(() => {
+			if (uci.get('luci', 'bobr', 'wizard') != '1' && !sessionStorage.getItem('bobr-wizard-seen')) {
+				try { sessionStorage.setItem('bobr-wizard-seen', '1'); } catch (e) {}
+				location.href = L.url('admin/system/bobr-wizard');
+				return new Promise(() => {});
+			}
+			return this.loadAll();
+		});
+	},
+
+	loadAll() {
 		return Promise.all([
 			callIfaces(), callDevices(), callWireless(), callHints(), callLeases(),
 			callSysInfo(), callBoard(), L.resolveDefault(fs.read('/proc/net/arp'), ''),
