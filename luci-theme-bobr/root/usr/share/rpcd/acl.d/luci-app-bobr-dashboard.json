@@ -46,7 +46,8 @@
 				]
 			},
 			"uci": [
-				"wireless"
+				"wireless",
+				"luci"
 			]
 		},
 		"write": {
@@ -58,6 +59,30 @@
 			"uci": [
 				"wireless"
 			]
+		}
+	},
+	"luci-app-bobr-wizard": {
+		"description": "Мастер настройки темы «Бобр»",
+		"read": {
+			"uci": [
+				"network",
+				"wireless",
+				"system",
+				"luci"
+			]
+		},
+		"write": {
+			"uci": [
+				"network",
+				"wireless",
+				"system",
+				"luci"
+			],
+			"ubus": {
+				"luci": [
+					"setPassword"
+				]
+			}
 		}
 	}
 }

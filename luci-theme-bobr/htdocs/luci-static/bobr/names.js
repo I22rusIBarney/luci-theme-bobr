@@ -105,9 +105,35 @@
 
 	function bandOf(text) {
 		var m = /(\d+[.,]\d+)\s*(?:ГГц|GHz)/.exec(text || '');
-		if (!m) return null;
-		var f = parseFloat(m[1].replace(',', '.'));
-		return f >= 5.9 ? '6 ГГц' : f >= 4.9 ? '5 ГГц' : '2,4 ГГц';
+		if (m) {
+			var f = parseFloat(m[1].replace(',', '.'));
+			return f >= 5.9 ? '6 ГГц' : f >= 4.9 ? '5 ГГц' : '2,4 ГГц';
+		}
+		/* Радио выключено и частоты нет: смотрим стандарт «802.11ac/ax/n» → 5 ГГц, «802.11ax/b/g/n» → 2,4 ГГц */
+		var s = /802\.11([a-z]+(?:\/[a-z]+)*)/i.exec(text || '');
+		if (s) {
+			var p = s[1].toLowerCase().split('/');
+			if (p.indexOf('b') >= 0 || p.indexOf('g') >= 0) return '2,4 ГГц';
+			if (p.indexOf('ac') >= 0 || p.indexOf('a') >= 0) return '5 ГГц';
+		}
+		return null;
+	}
+
+	/* Точный диапазон из настроек Wi-Fi (option band: 2g/5g/6g) — на страницах Wi-Fi и Панели */
+	function loadBands() {
+		if (!window.L || !L.require || !/wireless|status/.test(document.body.getAttribute('data-page') || ''))
+			return;
+		L.require('uci').then(function(uci) {
+			return uci.load('wireless').then(function() {
+				uci.sections('wireless', 'wifi-device').forEach(function(d) {
+					var ch = +(d.channel || 0);
+					var b = d.band == '6g' ? '6 ГГц' : (d.band == '5g' || ch > 14) ? '5 ГГц' : (d.band == '2g' || (ch > 0 && ch <= 14)) ? '2,4 ГГц' : null;
+					if (b) BANDS[d['.name']] = b;
+				});
+				try { sessionStorage.setItem('bobr-bands', JSON.stringify(BANDS)); } catch (e) {}
+				schedule();
+			});
+		}).catch(function() {});
 	}
 
 	var LED_COLORS = { blue: 'Синий', red: 'Красный', green: 'Зелёный', white: 'Белый', yellow: 'Жёлтый', amber: 'Жёлтый', orange: 'Оранжевый', purple: 'Фиолетовый' };
@@ -121,7 +147,7 @@
 		var rm = /^\s*(radio\d+)\s*$/.exec(t);
 		if (rm) {
 			var box = el.closest('.ifacebox, .tr, .cbi-section-table-row');
-			var b = box ? bandOf(box.textContent) : null;
+			var b = BANDS[rm[1]] || (box ? bandOf(box.textContent) : null);
 			if (b && BANDS[rm[1]] != b) {
 				BANDS[rm[1]] = b;
 				try { sessionStorage.setItem('bobr-bands', JSON.stringify(BANDS)); } catch (e) {}
@@ -129,8 +155,17 @@
 			b = b || BANDS[rm[1]];
 			if (b) n = t.replace(rm[1], 'Wi-Fi ' + b);
 		}
-		else if (/(Мбит\/с|Mbit\/s)/.test(t) && /MCS|NSS|GI/.test(t)) {
-			n = t.replace(/,\s*(?:HE-|VHT-)?(?:MCS|NSS)\s*\d+/g, '').replace(/,\s*(?:Короткий GI|Short GI)/g, '');
+		else if (/MCS|NSS|GI/.test(t) && /(Мбит\/с|Mbit\/s|GI)/.test(t)) {
+			/* LuCI 25.12 склеивает слова неразрывным пробелом: «Короткий\u00a0GI» — \s его тоже ловит */
+			n = t.replace(/,\s*(?:HE-|VHT-|EHT-)?(?:MCS|NSS)\s*\d+/g, '').replace(/,?\s*(?:Короткий|Short)\s+GI/g, '');
+		}
+		else if (el.nodeName == 'STRONG' && el.parentNode && el.parentNode.nodeName == 'BIG' && /802\.11[a-z]+(?:\/[a-z]+)*\s*$/i.test(t)) {
+			/* «Qualcomm Atheros IPQ8074 802.11ac/ax/n» → «Wi-Fi 5 ГГц — быстрая сеть рядом с роутером»; модель — во всплывающей подсказке */
+			var hb = bandOf(t);
+			if (hb) {
+				el.title = t.trim();
+				n = 'Wi-Fi ' + hb + (hb == '2,4 ГГц' ? ' — дальше бьёт, подходит для умных устройств' : ' — быстрее, лучше рядом с роутером');
+			}
 		}
 		else if (/^\s*Master\s*$/.test(t)) {
 			n = t.replace('Master', 'Точка доступа');
@@ -170,6 +205,7 @@
 		if (!mc) return;
 		new MutationObserver(schedule).observe(mc, { childList: true, subtree: true, characterData: true });
 		schedule();
+		loadBands();
 	});
 
 	var orig = window._;

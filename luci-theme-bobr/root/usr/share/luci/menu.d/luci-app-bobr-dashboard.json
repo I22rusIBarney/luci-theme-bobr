@@ -7,7 +7,22 @@
 			"path": "bobr/dashboard"
 		},
 		"depends": {
-			"acl": [ "luci-app-bobr-dashboard" ]
+			"acl": [
+				"luci-app-bobr-dashboard"
+			]
+		}
+	},
+	"admin/system/bobr-wizard": {
+		"title": "Мастер настройки",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "bobr/wizard"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-wizard"
+			]
 		}
 	}
 }

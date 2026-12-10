@@ -6,6 +6,7 @@ files = [
  ("/www/luci-static/bobr/names.js", "luci-theme-bobr/htdocs/luci-static/bobr/names.js"),
  ("/www/luci-static/resources/menu-bobr.js", "luci-theme-bobr/htdocs/luci-static/resources/menu-bobr.js"),
  ("/www/luci-static/resources/view/bobr/dashboard.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/dashboard.js"),
+ ("/www/luci-static/resources/view/bobr/wizard.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/wizard.js"),
  ("/usr/share/luci/menu.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/luci/menu.d/luci-app-bobr-dashboard.json"),
  ("/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json"),
  ("/www/luci-static/bobr/manifest.json", "luci-theme-bobr/htdocs/luci-static/bobr/manifest.json"),
