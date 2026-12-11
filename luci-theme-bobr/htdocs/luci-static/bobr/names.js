@@ -216,6 +216,33 @@
 		loadBands();
 	});
 
+	/* Полоски памяти и хранилища: «286.10 MiB / 448.23 MiB (63%)» → «286 из 448 МБ (63%)», чтобы влезало на телефон */
+	var U = { K: 'КБ', M: 'МБ', G: 'ГБ', T: 'ТБ' };
+	var setAttr = Element.prototype.setAttribute;
+	Element.prototype.setAttribute = function(name, value) {
+		if (name == 'title' && this.classList && this.classList.contains('cbi-progressbar')) {
+			var m = String(value).match(/^([\d.]+) ?([KMGT])iB \/ ([\d.]+) ?([KMGT])iB \((\d+)%\)$/);
+			if (m) {
+				var n = function(v) { v = +v; return (v >= 100 || v == Math.round(v) ? Math.round(v) : v.toFixed(1)).toString().replace('.', ','); };
+				value = (m[2] == m[4] ? n(m[1]) : n(m[1]) + ' ' + U[m[2]]) + ' из ' + n(m[3]) + ' ' + U[m[4]] + ' (' + m[5] + '%)';
+			}
+		}
+		return setAttr.call(this, name, value);
+	};
+
+	/* Время работы: в cbi.js формат «4h 48m 51s» зашит без перевода — показываем «4 ч 48 мин» */
+	var fmt = String.prototype.format;
+	if (typeof fmt == 'function') {
+		String.prototype.format = function() {
+			var r = fmt.apply(this, arguments);
+			if (this == '%dh %dm %ds' || this == '%dd %dh %dm %ds') {
+				var m = String(r).match(/^(?:(\d+)d )?(\d+)h (\d+)m \d+s$/);
+				if (m) r = (m[1] ? m[1] + ' д ' : '') + m[2] + ' ч ' + m[3] + ' мин';
+			}
+			return r;
+		};
+	}
+
 	var orig = window._;
 	if (typeof orig != 'function')
 		return;

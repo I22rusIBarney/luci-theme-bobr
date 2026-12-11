@@ -55,7 +55,7 @@ cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 		<meta name="mobile-web-app-capable" content="yes">
 		<meta name="apple-mobile-web-app-title" content="Роутер">
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-		<link rel="stylesheet" href="{{ media }}/cascade.css?v=7d47df3958">
+		<link rel="stylesheet" href="{{ media }}/cascade.css?v=7cd98564bc">
 		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a6df4'/%3E%3Cpath d='M9 19a7 7 0 0 1 14 0' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='20' r='2.2' fill='white'/%3E%3C/svg%3E">
 		{% if (node?.css): %}
 		<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
@@ -65,7 +65,7 @@ cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 		{% endif %}
 		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 		<script src="{{ resource }}/cbi.js"></script>
-		<script src="{{ media }}/names.js?v=7d47df3958"></script>
+		<script src="{{ media }}/names.js?v=7cd98564bc"></script>
 		<script>
 			/* LuCI помечает файлы своей версией, а она при обновлении темы не меняется — и браузер берёт старые файлы темы из кеша.
 			 * Как только LuCI создаст объект L, добавляем к версии номер сборки темы. */
@@ -73,7 +73,7 @@ cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 				try {
 					Object.defineProperty(window, 'L', { configurable: true, set: function(v) {
 						delete window.L; window.L = v;
-						try { v.env.resource_version = (v.env.resource_version || '') + '-bobr7d47df3958'; } catch (e) {}
+						try { v.env.resource_version = (v.env.resource_version || '') + '-bobr7cd98564bc'; } catch (e) {}
 					} });
 				} catch (e) {}
 			})();
@@ -900,20 +900,40 @@ body.bobr .ifacebox {
 
 body.bobr .ifacebox .ifacebox-head { font-weight: 650; padding: 6px 8px; }
 
+/* Полоски памяти и хранилища: сама полоска тонкая, над ней цифры «162 МБ / 448 МБ (36%)» */
 body.bobr .cbi-progressbar {
+	position: relative;
 	border: 0;
 	border-radius: 999px;
 	background: var(--b-chip);
-	height: 20px;
-	overflow: hidden;
+	height: 10px;
+	min-width: 140px;
+	margin: 1.7em 0 6px;
+	overflow: visible;
 }
 
 body.bobr .cbi-progressbar > div {
 	background: linear-gradient(90deg, #3b82ff, #2a6df4);
 	border-radius: 999px;
+	max-width: 100%;
 }
 
-body.bobr .cbi-progressbar::before { color: var(--b-text); font-weight: 600; font-size: 12px; }
+body.bobr .cbi-progressbar::before {
+	content: attr(title);
+	position: absolute;
+	top: -1.6em;
+	left: 0;
+	right: 0;
+	color: var(--b-text);
+	font-weight: 550;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body.bobr .label, body.bobr header [data-indicator] { text-transform: none; letter-spacing: 0; }
 
 body.bobr .cbi-tooltip { border-radius: 10px; box-shadow: var(--b-shadow-lg); }
 
@@ -1532,6 +1552,33 @@ cat > /www/luci-static/bobr/names.js <<'BOBR_EOF'
 		loadBands();
 	});
 
+	/* Полоски памяти и хранилища: «286.10 MiB / 448.23 MiB (63%)» → «286 из 448 МБ (63%)», чтобы влезало на телефон */
+	var U = { K: 'КБ', M: 'МБ', G: 'ГБ', T: 'ТБ' };
+	var setAttr = Element.prototype.setAttribute;
+	Element.prototype.setAttribute = function(name, value) {
+		if (name == 'title' && this.classList && this.classList.contains('cbi-progressbar')) {
+			var m = String(value).match(/^([\d.]+) ?([KMGT])iB \/ ([\d.]+) ?([KMGT])iB \((\d+)%\)$/);
+			if (m) {
+				var n = function(v) { v = +v; return (v >= 100 || v == Math.round(v) ? Math.round(v) : v.toFixed(1)).toString().replace('.', ','); };
+				value = (m[2] == m[4] ? n(m[1]) : n(m[1]) + ' ' + U[m[2]]) + ' из ' + n(m[3]) + ' ' + U[m[4]] + ' (' + m[5] + '%)';
+			}
+		}
+		return setAttr.call(this, name, value);
+	};
+
+	/* Время работы: в cbi.js формат «4h 48m 51s» зашит без перевода — показываем «4 ч 48 мин» */
+	var fmt = String.prototype.format;
+	if (typeof fmt == 'function') {
+		String.prototype.format = function() {
+			var r = fmt.apply(this, arguments);
+			if (this == '%dh %dm %ds' || this == '%dd %dh %dm %ds') {
+				var m = String(r).match(/^(?:(\d+)d )?(\d+)h (\d+)m \d+s$/);
+				if (m) r = (m[1] ? m[1] + ' д ' : '') + m[2] + ' ч ' + m[3] + ' мин';
+			}
+			return r;
+		};
+	}
+
 	var orig = window._;
 	if (typeof orig != 'function')
 		return;
@@ -1607,6 +1654,7 @@ const SIMPLE = [
 		[ 'Обновление и резервная копия', 'system/flash' ],
 		[ 'Пакеты', 'system/package-manager' ],
 		[ 'Пакеты', 'system/opkg' ],
+		[ 'Ночной режим', 'bobr/wifi', '#night' ],
 		[ 'Мастер настройки', 'bobr/wizard' ],
 		[ 'Обновление темы', 'bobr/update' ],
 		[ 'Журнал', 'status/logs' ],
@@ -1682,7 +1730,7 @@ return baseclass.extend({
 	renderSimple(modeNode, base, ul) {
 		const here = L.env.requestpath.slice(1).join('/');
 		let crumb = null;
-		const link = (title, path) => E('a', { 'href': L.url(base, path) }, [ title ]);
+		const link = (title, path, hash) => E('a', { 'href': L.url(base, path) + (hash || '') }, [ title ]);
 
 		SIMPLE.forEach(item => {
 			let pages = [];
@@ -1692,7 +1740,7 @@ return baseclass.extend({
 					if (c) ui.menu.getChildren(c).forEach(p => pages.push([ _(p.title), cat + '/' + p.name ]));
 				});
 			else if (item.pages)
-				item.pages.forEach(([ t, path ]) => { if (this.lookup(modeNode, path) && !pages.some(x => x[0] == t)) pages.push([ t, path ]); });
+				item.pages.forEach(([ t, path, hash ]) => { if (this.lookup(modeNode, path) && !pages.some(x => x[0] == t)) pages.push([ t, path, hash ]); });
 
 			if (item.path) {
 				if (!this.lookup(modeNode, item.path)) return;
@@ -1706,7 +1754,7 @@ return baseclass.extend({
 
 			if (!pages.length && !item.apps) return;
 
-			const activePage = pages.find(p => p[1] && (here == p[1] || here.indexOf(p[1] + '/') == 0));
+			const activePage = pages.find(p => p[1] && !p[2] && (here == p[1] || here.indexOf(p[1] + '/') == 0));
 			if (activePage) crumb = [ item.title, activePage[0] ];
 			const li = E('li', { 'class': 'side-cat' + (activePage ? ' active open' : '') });
 			const head = E('a', { 'href': '#', 'class': 'side-head' }, [ icon(item.icon), E('span', {}, [ item.title ]), chevron() ]);
@@ -1716,7 +1764,7 @@ return baseclass.extend({
 				ul.querySelectorAll('.side-cat.open').forEach(o => o.classList.remove('open'));
 				if (!was) li.classList.add('open');
 			});
-			const sub = E('ul', { 'class': 'side-sub' }, pages.map(p => E('li', { 'class': p == activePage ? 'active' : '' }, [ link(p[0], p[1]) ])));
+			const sub = E('ul', { 'class': 'side-sub' }, pages.map(p => E('li', { 'class': p == activePage ? 'active' : '' }, [ link(p[0], p[1], p[2]) ])));
 			if (item.apps) {
 				this.appsSub = sub;
 				if (!pages.length) sub.appendChild(E('li', {}, [ E('a', { 'href': L.url(base, 'system/package-manager') }, [ 'Установить приложение…' ]) ]));
@@ -3052,6 +3100,9 @@ return view.extend({
 		const syncN = () => { nBody.style.display = f.nOn.checked ? '' : 'none'; };
 		f.nOn.addEventListener('change', syncN); syncN();
 		const nightCard = bk.card('clock', 'Ночной режим', 'Индикаторы на роутере гаснут ночью, Wi-Fi и интернет работают как обычно.', [ nBody ], f.nOn);
+		nightCard.id = 'night';
+		const toNight = () => { if (location.hash == '#night') setTimeout(() => nightCard.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); };
+		toNight(); window.addEventListener('hashchange', toNight);
 
 		this.err = E('p', { 'class': 'bk-err' });
 		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);
