@@ -15,7 +15,7 @@ fi
 mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d
 cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 {#
- Тема «Бобр» для LuCI (OpenWrt 23.05): боковое меню, карточки, светлая и тёмная версии.
+ Тема «Бобр» для LuCI (OpenWrt 23.05 – 25.12): боковое меню, карточки, светлая и тёмная версии.
  Основана на luci-theme-bootstrap (Apache License 2.0).
 -#}
 {%
@@ -188,7 +188,7 @@ cat > /usr/share/ucode/luci/template/themes/bobr/sysauth.ut <<'BOBR_EOF'
 BOBR_EOF
 cat > /www/luci-static/bobr/cascade.css <<'BOBR_EOF'
 /*
- * Тема «Бобр» для LuCI (OpenWrt 23.05)
+ * Тема «Бобр» для LuCI (OpenWrt 23.05 – 25.12)
  * Боковое меню, карточки, светлая и тёмная версии.
  * Поверх стандартной темы bootstrap (Apache License 2.0): все её компоненты работают,
  * здесь меняются раскладка и внешний вид.
@@ -1200,6 +1200,88 @@ body.bobr #cbi-network-interface .td { white-space: normal !important; overflow-
 	body.bobr #cbi-network-interface .td[data-name="_ifacebox"] { flex: 0 0 100%; max-width: 100%; }
 	body.bobr #cbi-network-interface .td[data-name="_ifacebox"] .ifacebox { width: 100%; }
 }
+
+/* ==========================================================================
+   Аудит под LuCI 25.12: элементы, которые оставались в старом виде
+   ========================================================================== */
+
+/* Выпадающие списки LuCI (устройство, маска, зона): без градиента, со своей стрелкой */
+body.bobr .cbi-dropdown:not(.btn):not(.cbi-button) { background-image: none !important; display: inline-flex; align-items: center; padding: 0 4px 0 10px; }
+body.bobr .cbi-dropdown:not(.btn):not(.cbi-button) > .open {
+	font-size: 0 !important; width: 26px; min-width: 26px; align-self: stretch; padding: 0 !important; border: 0 !important; color: transparent !important;
+	background: no-repeat center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+body.bobr .cbi-dropdown[open] > .open { transform: rotate(180deg); }
+body.bobr .cbi-dropdown > ul.dropdown { padding: 6px !important; }
+body.bobr .cbi-dropdown > ul.dropdown > li {
+	border: 0 !important; border-radius: 8px; padding: 7px 10px !important; min-height: 0; line-height: 1.35; color: var(--b-text) !important; background: none !important;
+}
+body.bobr .cbi-dropdown > ul.dropdown > li:hover,
+body.bobr .cbi-dropdown > ul.dropdown > li[display]:not([placeholder]):hover { background: var(--b-accent-soft) !important; }
+body.bobr .cbi-dropdown > ul.dropdown > li[selected] { background: var(--b-accent-soft) !important; color: var(--b-accent) !important; font-weight: 600; }
+body.bobr .cbi-dropdown > ul.dropdown > li[placeholder] { color: var(--b-muted) !important; font-style: normal; }
+body.bobr .cbi-dropdown > ul > li img { width: 22px !important; height: 22px !important; margin-right: 6px; vertical-align: middle; }
+body.bobr .cbi-dropdown > ul.dropdown > li input[type="text"] { width: 100%; }
+
+/* Списки с добавлением (DNS, NTP-серверы): аккуратные плашки вместо старых строк */
+body.bobr .cbi-dynlist > .item { border: 1px solid var(--b-line) !important; border-radius: var(--b-radius-sm); background: var(--b-chip) !important; padding: 6px 30px 6px 10px; margin-bottom: 6px; position: relative; color: var(--b-text); }
+body.bobr .cbi-dynlist > .item::after { color: var(--b-muted) !important; right: 8px !important; top: 50% !important; transform: translateY(-50%); border: 0 !important; background: none !important; }
+
+/* Выпадающие списки в таблицах (зоны файрвола) не сжимаются до «acce▾» */
+body.bobr .table .td select, body.bobr .table .td .cbi-dropdown:not(.btn):not(.cbi-button) { min-width: 104px; }
+
+/* Бейджи зон файрвола: мягкие плашки вместо ярких полос */
+body.bobr .zonebadge {
+	border-radius: 7px !important; padding: 2px 9px !important; border: 0 !important; font-weight: 600; font-size: 12.5px;
+	background-image: linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,.45)) !important; color: #1b2333 !important;
+}
+:root[data-darkmode="true"] body.bobr .zonebadge { background-image: linear-gradient(rgba(14,19,26,.55), rgba(14,19,26,.55)) !important; color: var(--b-text) !important; }
+body.bobr .zonebadge em, body.bobr .zonebadge > em { opacity: .75; font-style: normal; }
+
+/* Метка «Скрыть/Показать» на обзоре */
+body.bobr .label[data-style], body.bobr .cbi-title-section .label { border-radius: 6px; font-size: 11px; letter-spacing: .04em; padding: 2px 8px; }
+
+/* Wi-Fi в режиме эксперта на телефоне: значок диапазона сверху, описание во всю ширину */
+@media (max-width: 640px) {
+	body.bobr #cbi-wireless .tr { flex-wrap: wrap; }
+	body.bobr #cbi-wireless .td:first-child { flex: 0 0 100%; max-width: 100%; text-align: left; padding-bottom: 0; }
+	body.bobr #cbi-wireless .td { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* У точки доступа «сигнал» не имеет смысла (у LuCI там всегда серые столбики) — показываем значок Wi-Fi */
+body.bobr #cbi-wireless .tr:not([data-sid^="radio"]) .ifacebadge img[src*="signal-000-000"],
+body.bobr #cbi-wireless .tr:not([data-sid^="radio"]) .ifacebadge img[src*="signal-none"],
+body.bobr #cbi-wireless .tr:not([data-sid^="radio"]) .ifacebadge img[src*="signal-0."] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%2011.5a10%2010%200%200%201%2014%200M8%2014.8a5.5%205.5%200%200%201%208%200%27/%3E%3Ccircle%20cx=%2712%27%20cy=%2718%27%20r=%271.2%27%20fill=%27%232a6df4%27/%3E%3C/g%3E%3C/svg%3E"); }
+@media (max-width: 640px) { body.bobr #cbi-wireless .td:first-child { text-align: left !important; justify-content: flex-start; } }
+
+/* Крутилка «Загрузка/Применяем»: в цвет темы вместо чёрного кружка LuCI */
+body.bobr .spinning::before {
+	-webkit-mask: none !important; mask: none !important; background: none !important;
+	border: 2.5px solid var(--b-line); border-top-color: var(--b-accent); border-radius: 50%;
+	box-sizing: border-box; animation: bobr-spin .8s linear infinite;
+}
+.cbi-button.spinning::before, .btn.spinning::before { border-color: rgba(255,255,255,.35); border-top-color: currentColor; }
+@keyframes bobr-spin { to { transform: rotate(360deg); } }
+body.bobr .modal .alert-message, body.bobr .modal > p { font-size: 14.5px; color: var(--b-text); }
+
+/* Подсказки под полями — просто серый текст, как в Keenetic, без синего «?» */
+body.bobr .cbi-value-description { margin-left: 0 !important; color: var(--b-muted); font-size: 12.5px; line-height: 1.45; }
+body.bobr .cbi-value-description:not(:empty)::before { display: none !important; }
+
+/* Листалка списка пакетов: компактные круглые кнопки вместо широких пустых полей */
+body.bobr .controls > .pager { display: flex; align-items: center; justify-content: center; gap: 12px; }
+body.bobr .controls > .pager > .btn, body.bobr .controls > .pager > button { flex: 0 0 auto !important; width: 38px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; }
+body.bobr .controls > .pager > .text { flex: 0 1 auto !important; color: var(--b-muted); }
+
+/* Вход: фон страницы вместо серой затемнённой подложки, карточка покрупнее */
+body.bobr.bobr-blank #modal_overlay {
+	background: radial-gradient(1200px 600px at 50% -10%, var(--b-accent-soft), transparent 70%), var(--b-bg) !important;
+	-webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body.bobr-blank .modal.login { width: min(400px, 92vw) !important; padding: 30px 28px 26px !important; border-radius: 20px !important; box-shadow: 0 20px 60px rgba(15, 23, 42, .12) !important; }
+body.bobr-blank .modal.login h4 { font-size: 19px; text-align: center; margin-bottom: 14px; }
+body.bobr-blank .modal.login input { min-height: 44px; font-size: 15px; }
+body.bobr-blank .modal.login .btn, body.bobr-blank .modal.login .cbi-button { min-height: 46px; font-size: 15.5px; border-radius: 12px; }
 BOBR_EOF
 cat > /www/luci-static/bobr/names.js <<'BOBR_EOF'
 /* Тема «Бобр»: понятные названия вместо технических терминов.
@@ -1453,6 +1535,7 @@ const ICONS = {
 	statistics: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 	control:    'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2',
 	docker:     'M3 13h18c-1 4-4.5 7-9 7s-8-3-9-7zM6 9h3v4H6zM10 9h3v4h-3zM10 5h3v4h-3zM14 9h3v4h-3z',
+	bobr:       'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z',
 	globe:      'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
 	devices:    'M3 5h12v9H3zM1 18h16M18 8h4v11h-4zM20 16h.01',
 	apps:       'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6',
@@ -1845,7 +1928,7 @@ const CSS = `
 .bd-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s; }
 .bd-switch::before { display: none !important; }
 .bd-switch::after { -webkit-mask: none !important; mask: none !important; background: #fff !important; }
-.bd-switch:checked { background: var(--a) !important; }
+.bd-switch:checked { background: var(--ok, #12a150) !important; }
 .bd-switch:checked::after { transform: translateX(16px); }
 .bd-client-ico.wifi { background: var(--as); color: var(--a); }
 .bd-client-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1924,7 +2007,7 @@ const ICON = {
 	wifi:  'M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0M12 20h.01',
 	cable: 'M7 3v5M17 3v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v2',
 	globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
-	port:  'M4 6h16v12H4zM8 18v-3h8v3M8 10h.01M12 10h.01M16 10h.01',
+	port:  'M5 6h14v9h-3.5v3h-7v-3H5zM9 9v2.2M11 9v2.2M13 9v2.2M15 9v2.2',
 	ext:   'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'
 };
 
