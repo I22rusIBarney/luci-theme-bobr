@@ -38,6 +38,7 @@ out = ['#!/bin/sh',
 '  echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0',
 'fi',
 '[ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }',
+'umask 022',
 'mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d /usr/libexec']
 for dst, src in files:
     body = open(src).read()
@@ -55,6 +56,8 @@ for dst, src in binfiles:
     data = open(src, 'rb').read()
     out += [f"bobr_unb64 {dst} <<'BOBR_B64' || true"] + textwrap.wrap(base64.b64encode(data).decode(), 76) + ['BOBR_B64', f'bobr_check {dst} {len(data)}']
 out += [
+'chmod 755 /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr',
+'chmod 644 ' + ' '.join(d for d, _ in files if d != '/usr/libexec/bobr-update'),
 'chmod 755 /usr/libexec/bobr-update',
 '# Русский язык: перевод LuCI и всех установленных приложений luci-app-*',
 'bobr_ru() {',
