@@ -137,12 +137,27 @@ input.bd-switch:checked::after { transform: translateX(18px) !important; }
 .bd-more .bd-kv { padding-bottom: 16px; }
 .bd-wifi-ssid { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-wifi-cnt { display: none; }
+.bd-new { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: var(--as); color: var(--a); font-size: 11.5px; font-weight: 650; vertical-align: 1px; }
+.bd-tag.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.bd-client.blocked .bd-client-ico { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.bd-vpn { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--as); }
+.bd-vpn.off { background: var(--chip); }
+.bd-vpn .bd-conn-ico { width: 36px; height: 36px; flex-basis: 36px; background: var(--c); }
+.bd-vpn.off .bd-conn-ico { color: var(--m); }
+.bd-vpn-main { flex: 1; min-width: 0; } .bd-vpn-main b { display: block; font-weight: 650; } .bd-vpn-main span { color: var(--m); font-size: 12.5px; }
+.bd-hero-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-top: 1px solid var(--ls); margin: 0 -24px; padding: 0 24px; }
+.bd-hero-foot .bd-more { border: 0; margin: 0; padding: 0; flex: 1; }
+.bd-speedbtn { margin: 0 !important; min-height: 0 !important; line-height: 1.4 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--a) !important; font-weight: 550; font-size: 14px; padding: 13px 0 !important; cursor: pointer; white-space: nowrap; }
+.bd-speedres { color: var(--t); font-weight: 600; }
+.bd-outs { margin: 4px 0 16px; font-size: 13.5px; }
+.bd-outs div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--ls); }
+.bd-outs div span { color: var(--m); }
 .bd-svc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .bd-more summary::after, .bd-switch, input.bd-switch::after { transition: none !important; } }
 @media (max-width: 1100px) { .bd-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
 	.bd-card { padding: 16px; }
-	.bd-hero { padding: 18px 16px 0; } .bd-hero .bd-chart, .bd-more { margin-left: -16px; margin-right: -16px; } .bd-more { padding: 0 16px; }
+	.bd-hero { padding: 18px 16px 0; } .bd-hero .bd-chart, .bd-hero-foot { margin-left: -16px; margin-right: -16px; } .bd-hero-foot { padding: 0 16px; }
 	.bd-wifi-tag { display: none; } .bd-wifi-cnt { display: inline; }
 	.bd-hero-state { font-size: 23px; } .bd-speed b { font-size: 30px; } .bd-speeds { gap: 28px; padding-left: 24px; }
 	.bd-kv { grid-template-columns: 1fr 1.4fr; }
@@ -199,7 +214,7 @@ const ICON = {
 };
 
 function ico(name, cls) {
-	return svg('svg', { viewBox: '0 0 24 24', 'class': 'bd-ico ' + (cls || '') }, [ svg('path', { d: ICON[name] }) ]);
+	return svg('svg', { viewBox: '0 0 24 24', 'class': 'bd-ico ' + (cls || '') }, [ svg('path', { d: ICON[name] || oui.ICON[name] || ICON.wifi }) ]);
 }
 
 function card(title, body, extra) {
@@ -245,7 +260,9 @@ return view.extend({
 			callIfaces(), callDevices(), callWireless(), callHints(), callLeases(),
 			callSysInfo(), callBoard(), L.resolveDefault(fs.read('/proc/net/arp'), ''),
 			uci.load('wireless').catch(() => null), uci.load('dhcp').catch(() => null),
-			Promise.all(SERVICES.map(s => Promise.all([ L.resolveDefault(callService(s[0]), {}), L.resolveDefault(fs.stat('/etc/init.d/' + s[0]), null) ])))
+			Promise.all(SERVICES.map(s => Promise.all([ L.resolveDefault(callService(s[0]), {}), L.resolveDefault(fs.stat('/etc/init.d/' + s[0]), null) ]))),
+			L.resolveDefault(fs.read('/tmp/bobr-outages'), ''),
+			uci.load('bobr_guard').catch(() => null)
 		]).then(r => this.loadAssoc(r[2]).then(assoc => r.concat([ assoc ])));
 	},
 
@@ -302,9 +319,11 @@ return view.extend({
 					E('div', { 'class': 'bd-speed up' }, [ this.speedUp, E('span', {}, [ 'Отдача' ]) ])
 				]) : ''
 			]),
+			this.renderVpn(),
 			this.chart,
-			E('details', { 'class': 'bd-more' }, [
-				E('summary', {}, [ 'Подробности подключения' ]),
+			E('div', { 'class': 'bd-hero-foot' }, [ E('details', { 'class': 'bd-more' }, [
+				E('summary', {}, [ 'Подробнее' ]),
+				this.renderOutages(),
 				kv([
 					[ 'Способ', w.proto == 'dhcp' ? 'Автоматически (DHCP)' : w.proto == 'pppoe' ? 'PPPoE' : w.proto == 'static' ? 'Вручную' : (w.proto || '—') ],
 					addr ? [ 'IP-адрес', addr.address + '/' + addr.mask ] : null,
@@ -314,8 +333,69 @@ return view.extend({
 					st.rx_bytes != null ? [ 'Скачано', bytes(st.rx_bytes) ] : null,
 					st.tx_bytes != null ? [ 'Отправлено', bytes(st.tx_bytes) ] : null
 				])
-			])
+			]), up ? this.speedButton() : '' ])
 		]);
+	},
+
+	/* Строка VPN: SSClash работает или нет, переключатель запускает/останавливает до перезагрузки */
+	renderVpn() {
+		const i = SERVICES.findIndex(x => x[0] == 'ssclash');
+		const [ st, installed ] = (this.services || [])[i] || [];
+		if (!installed) return '';
+		const running = Object.values((st || {}).ssclash?.instances || {}).some(x => x.running);
+		const sw = E('input', { 'type': 'checkbox', 'class': 'bd-switch', 'checked': running ? '' : null, 'aria-label': 'VPN' });
+		sw.addEventListener('change', () => {
+			const on = sw.checked;
+			if (!on && !confirm('Выключить VPN? Заблокированные сайты перестанут открываться. После перезагрузки роутера VPN включится снова.')) { sw.checked = true; return; }
+			sw.disabled = true;
+			callInit('ssclash', on ? 'start' : 'stop').then(() => setTimeout(() => location.reload(), on ? 5000 : 2000));
+		});
+		return E('div', { 'class': 'bd-vpn' + (running ? '' : ' off') }, [
+			E('span', { 'class': 'bd-conn-ico' }, [ ico('shield') ]),
+			E('div', { 'class': 'bd-vpn-main' }, [
+				E('b', {}, [ running ? 'VPN включён' : 'VPN выключен' ]),
+				E('span', {}, [ running ? 'Заблокированные сайты идут через VPN, российские — напрямую.' : 'Все сайты открываются напрямую, заблокированные не откроются.' ])
+			]),
+			sw
+		]);
+	},
+
+	/* Обрывы по журналу bobr-guard (проверка раз в минуту, хранится до перезагрузки) */
+	renderOutages() {
+		const ev = String(this.outages || '').trim().split('\n').map(l => l.split(' ')).filter(x => +x[0]);
+		if (!ev.length) return '';
+		const list = [];
+		let down = null;
+		ev.forEach(([ t, k ]) => {
+			if (k == 'down') down = +t;
+			else if (k == 'up' && down) { list.push([ down, +t ]); down = null; }
+		});
+		if (down) list.push([ down, null ]);
+		const since = new Date(+ev[0][0] * 1000);
+		const day = d => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+		const mins = s => s < 90 ? 'около минуты' : bk.plural(Math.round(s / 60), 'минута', 'минуты', 'минут');
+		return E('div', { 'class': 'bd-outs' }, [
+			E('p', { 'class': 'bd-sub', 'style': 'margin:0 0 6px' }, [ list.length
+				? 'Обрывы с ' + day(since) + ':'
+				: 'С ' + day(since) + ' обрывов не было.' ])
+		].concat(list.slice(-5).reverse().map(([ a, b ]) => E('div', {}, [
+			E('span', {}, [ day(new Date(a * 1000)) ]), b ? mins(b - a) + ' без интернета' : 'нет интернета сейчас'
+		]))));
+	},
+
+	speedButton() {
+		const out = E('span', { 'class': 'bd-speedres' });
+		const btn = E('button', { 'class': 'bd-speedbtn', 'type': 'button' }, [ 'Проверить скорость' ]);
+		btn.addEventListener('click', () => {
+			btn.disabled = true;
+			btn.textContent = 'Проверяю, 10 секунд…';
+			bk.guardExec([ 'speed' ]).then(r => {
+				btn.disabled = false;
+				btn.textContent = r && r.bytes > 100000 ? 'Скорость: ' + r.mbps + ' Мбит/с, ещё раз?' : 'Не удалось проверить, повторить';
+				btn.title = 'Файл скачивает сам роутер, поэтому Wi-Fi на результат не влияет.';
+			});
+		});
+		return btn;
 	},
 
 	pollTraffic() {
@@ -429,6 +509,7 @@ return view.extend({
 			m = String(m).toUpperCase();
 			if (byMac[m] && h.name) byMac[m].label = h.name;
 		}));
+		Object.values(byMac).forEach(c => { const g = bk.guardDev(c.mac); if (g?.label) c.label = g.label; });
 
 		const list = Object.values(byMac).filter(c => c.online);
 		list.forEach(c => {
@@ -440,48 +521,23 @@ return view.extend({
 		});
 		list.sort((a, b) => (b.wifi ? 1 : 0) - (a.wifi ? 1 : 0) || (b.signal || -999) - (a.signal || -999) || String(a.title).localeCompare(String(b.title)));
 
-		const rows = list.map(c => E('div', { 'class': 'bd-client', 'title': c.mac + (c.hint ? ' (' + c.hint + ')' : '') + ' — нажмите, чтобы дать имя', 'click': () => this.rename(c) }, [
-			E('span', { 'class': 'bd-client-ico' + (c.wifi ? ' wifi' : '') }, [ ico(c.wifi ? 'wifi' : 'cable') ]),
-			E('div', { 'class': 'bd-client-main' }, [
-				E('div', { 'class': 'bd-client-name' + (c.guess ? ' guess' : '') }, [ c.title ]),
-				E('div', { 'class': 'bd-sub' }, [ c.ip || c.hint || c.mac ])
-			]),
-			E('div', { 'class': 'bd-client-link' }, c.wifi
-				? [ E('span', { 'class': 'bd-tag' }, [ c.band ]), signalBars(c.signal) ]
-				: [ E('span', { 'class': 'bd-tag' }, [ 'Кабель' ]) ])
-		]));
+		const rows = list.map(c => {
+			const block = bk.guardBlock(c.mac), isNew = bk.isNew(c.mac);
+			const sub = block ? (block.why == 'pause' ? 'Интернет на паузе до ' + bk.hhmm(block.until) : 'По расписанию интернет включится в ' + block.on)
+				: [ c.wifi ? 'Wi-Fi ' + c.band + ', ' + bk.signalWord(c.signal) : 'Кабель', c.ip ].filter(x => x).join(', ');
+			return E('div', { 'class': 'bd-client' + (block ? ' blocked' : ''), 'title': c.mac + (c.hint ? ' (' + c.hint + ')' : ''),
+				'click': () => { location.href = L.url('admin/bobr/devices') + '?mac=' + encodeURIComponent(c.mac); } }, [
+				E('span', { 'class': 'bd-client-ico wifi' }, [ ico(oui.kind(c.mac, c.label || c.name, !c.wifi)) ]),
+				E('div', { 'class': 'bd-client-main' }, [
+					E('div', { 'class': 'bd-client-name' + (c.guess ? ' guess' : '') }, [ c.title, isNew ? E('span', { 'class': 'bd-new' }, [ 'новое' ]) : '' ]),
+					E('div', { 'class': 'bd-sub' }, [ sub ])
+				]),
+				block ? E('span', { 'class': 'bd-tag warn' }, [ block.why == 'pause' ? 'пауза' : 'ночь' ]) : (c.wifi ? signalBars(c.signal) : '')
+			]);
+		});
 
 		return card('Устройства в сети', rows.length ? rows : [ E('div', { 'class': 'bd-empty' }, [ 'Нет активных устройств' ]) ],
 			E('span', { 'class': 'bd-count' }, [ String(list.length) ]));
-	},
-
-	rename(c) {
-		const input = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'maxlength': 63,
-			'placeholder': 'Например: Телевизор в зале', 'value': c.label || (c.guess ? '' : c.title) });
-		const save = () => {
-			const n = input.value.trim().replace(/[^\wА-Яа-яЁё .\-]/g, '').trim();
-			let sid = uci.sections('dhcp', 'host').filter(h => [].concat(h.mac || []).some(m => String(m).toUpperCase() == c.mac))[0]?.['.name'];
-			if (!sid && !n) return ui.hideModal();
-			if (!sid) { sid = uci.add('dhcp', 'host'); uci.set('dhcp', sid, 'mac', c.mac); }
-			uci.set('dhcp', sid, 'name', n || null);
-			if (!n && !uci.get('dhcp', sid, 'ip')) uci.remove('dhcp', sid);
-			ui.showModal('Сохраняю…', [ E('p', { 'class': 'spinning' }, [ 'Запоминаю имя устройства' ]) ]);
-			return bk.applyNow().then(() => location.reload(), e => {
-				ui.hideModal();
-				ui.addNotification(null, E('p', {}, [ e.message ]), 'danger');
-			});
-		};
-		input.addEventListener('keydown', ev => { if (ev.key == 'Enter') save(); });
-		ui.showModal('Имя устройства', [
-			E('p', {}, [ (c.ip ? c.ip + ', ' : '') + 'MAC ' + c.mac ]),
-			input,
-			E('p', { 'class': 'bd-sub', 'style': 'margin-top:8px' }, [ 'Имя сохранится на роутере и будет видно в списках устройств. Пустое поле — убрать имя.' ]),
-			E('div', { 'class': 'right' }, [
-				E('button', { 'class': 'btn', 'click': ui.hideModal }, [ 'Отмена' ]), ' ',
-				E('button', { 'class': 'btn cbi-button-positive important', 'click': save }, [ 'Сохранить' ])
-			])
-		]);
-		setTimeout(() => input.focus(), 50);
 	},
 
 	/* ---------- Порты ---------- */
@@ -555,7 +611,9 @@ return view.extend({
 	},
 
 	render(data) {
-		const [ ifaces, devices, wireless, hints, leases, info, board, arp, , , services, assoc ] = data;
+		const [ ifaces, devices, wireless, hints, leases, info, board, arp, , , services, outages, , assoc ] = data;
+		this.services = services;
+		this.outages = outages;
 
 		const view = E('div', { 'class': 'bd' }, [
 			E('style', {}, [ CSS ]),

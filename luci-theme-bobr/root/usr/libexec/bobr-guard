@@ -1,0 +1,180 @@
+#!/bin/sh
+# Служба темы «Бобр»: пауза и расписание интернета для устройств, таймер гостевой сети,
+# ночной режим светодиодов, журнал обрывов, проверка скорости и учёт трафика.
+#   bobr-guard apply           — применить всё (cron раз в минуту и после изменений в интерфейсе)
+#   bobr-guard speed           — проверить скорость скачивания, ответ JSON
+#   bobr-guard traffic-setup   — поставить и настроить nlbwmon (учёт трафика по дням, в оперативной памяти)
+#   bobr-guard traffic         — трафик по устройствам за 7 дней, JSON
+# Настройки: /etc/config/bobr_guard. Журнал обрывов: /tmp/bobr-outages (в памяти, после перезагрузки пустой).
+
+umask 022
+CONF=bobr_guard
+OUT=/tmp/bobr-outages
+NIGHT=/tmp/bobr-night
+
+now=$(date +%s)
+hm=$(date +%H%M | sed 's/^0*//'); hm=${hm:-0}
+dow=$(date +%u)
+
+hm_num() { echo "$1" | tr -cd '0-9' | sed 's/^0*//;s/^$/0/'; }
+
+# Попадает ли текущее время в окно from..to (окно может переходить через полночь); $3 — дни недели 1..7 или пусто (каждый день)
+in_window() {
+	f=$(hm_num "$1"); t=$(hm_num "$2"); days="$3"; day=$dow
+	[ "$f" = "$t" ] && return 1
+	if [ "$f" -lt "$t" ]; then
+		[ "$hm" -ge "$f" ] && [ "$hm" -lt "$t" ] || return 1
+	else
+		if [ "$hm" -ge "$f" ]; then :
+		elif [ "$hm" -lt "$t" ]; then day=$(( dow == 1 ? 7 : dow - 1 ))   # окно началось вчера
+		else return 1; fi
+	fi
+	[ -z "$days" ] && return 0
+	for d in $days; do [ "$d" = "$day" ] && return 0; done
+	return 1
+}
+
+# ---------- Пауза и расписание ----------
+guard_devices() {
+	macs=""
+	for s in $(uci -q show $CONF | sed -n "s/^$CONF\.\([^.=]*\)=device$/\1/p"); do
+		mac=$(uci -q get $CONF.$s.mac) || continue
+		until=$(uci -q get $CONF.$s.pause_until)
+		if [ -n "$until" ]; then
+			if [ "$until" -gt "$now" ]; then macs="$macs $mac"; continue; fi
+			uci -q delete $CONF.$s.pause_until; changed=1
+		fi
+		if [ "$(uci -q get $CONF.$s.sched)" = 1 ] && in_window "$(uci -q get $CONF.$s.off)" "$(uci -q get $CONF.$s.on)" "$(uci -q get $CONF.$s.days)"; then
+			macs="$macs $mac"
+		fi
+	done
+	command -v nft >/dev/null || return 0
+	{
+		nft list table inet bobr_guard >/dev/null 2>&1 || cat <<-'EOF'
+		table inet bobr_guard {
+			set paused { type ether_addr; }
+			chain pre {
+				type filter hook prerouting priority -300; policy accept;
+				ether saddr @paused udp dport { 67, 68 } accept
+				ether saddr @paused drop
+			}
+		}
+		EOF
+		echo "flush set inet bobr_guard paused"
+		set -- $macs
+		[ $# -gt 0 ] && echo "add element inet bobr_guard paused { $(echo $macs | tr ' ' ',') }"
+	} | nft -f -
+}
+
+# ---------- Гостевая сеть по таймеру ----------
+guard_guest() {
+	at=$(uci -q get $CONF.guest.off_at) || return 0
+	[ "$at" -gt "$now" ] && return 0
+	uci -q delete $CONF.guest.off_at; changed=1
+	off=""
+	for s in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)\.network='*guest'*$/\1/p"); do
+		uci set wireless.$s.disabled=1; off=1
+	done
+	[ -n "$off" ] && { uci commit wireless; wifi reload >/dev/null 2>&1; }
+}
+
+# ---------- Ночной режим светодиодов ----------
+guard_night() {
+	if [ "$(uci -q get $CONF.night.leds)" = 1 ] && in_window "$(uci -q get $CONF.night.from)" "$(uci -q get $CONF.night.to)" ""; then
+		[ -f $NIGHT ] && return 0
+		: > $NIGHT
+		for l in /sys/class/leds/*; do
+			[ -w "$l/brightness" ] || continue
+			tr=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$l/trigger" 2>/dev/null)
+			echo "${l##*/} ${tr:-none} $(cat "$l/brightness")" >> $NIGHT
+			echo none > "$l/trigger" 2>/dev/null; echo 0 > "$l/brightness"
+		done
+	elif [ -f $NIGHT ]; then
+		while read -r n tr br; do
+			echo "$tr" > "/sys/class/leds/$n/trigger" 2>/dev/null
+			[ "$tr" = none ] && echo "$br" > "/sys/class/leds/$n/brightness"
+		done < $NIGHT
+		rm -f $NIGHT
+		[ -x /etc/init.d/led ] && /etc/init.d/led restart >/dev/null 2>&1
+	fi
+}
+
+# ---------- Журнал обрывов ----------
+guard_net() {
+	if ping -c1 -W2 77.88.8.8 >/dev/null 2>&1 || ping -c1 -W2 1.1.1.1 >/dev/null 2>&1; then st=up; else st=down; fi
+	if [ ! -f $OUT ]; then echo "$now boot" > $OUT; fi
+	last=$(tail -n1 $OUT | cut -d' ' -f2)
+	if [ "$st" = down ] && [ "$last" != down ]; then echo "$now down" >> $OUT
+	elif [ "$st" = up ] && [ "$last" = down ]; then echo "$now up" >> $OUT; fi
+	[ "$(wc -l < $OUT)" -gt 300 ] && { tail -n 200 $OUT > $OUT.n; mv $OUT.n $OUT; }
+}
+
+# ---------- Русские имена из DHCP переносим в подписи темы (dnsmasq их не понимает) ----------
+fix_names() {
+	for s in $(uci -q show dhcp | sed -n "s/^dhcp\.\([^.=]*\)=host$/\1/p"); do
+		n=$(uci -q get dhcp.$s.name) || continue
+		echo "$n" | grep -q '^[A-Za-z0-9][A-Za-z0-9-]*$' && continue
+		mac=$(uci -q get dhcp.$s.mac | cut -d' ' -f1 | tr 'a-f' 'A-F')
+		[ -n "$mac" ] || continue
+		id=d_$(echo "$mac" | tr -d ':' | tr 'A-F' 'a-f')
+		uci -q get $CONF.$id >/dev/null || { uci set $CONF.$id=device; uci set $CONF.$id.mac="$mac"; }
+		uci set $CONF.$id.label="$n"
+		uci -q delete dhcp.$s.name
+		[ -z "$(uci -q get dhcp.$s.ip)" ] && uci -q delete dhcp.$s
+		changed=1; dhcp=1
+	done
+	[ -n "$dhcp" ] && { uci commit dhcp; /etc/init.d/dnsmasq restart >/dev/null 2>&1; }
+}
+
+case "$1" in
+apply|"")
+	[ -f /etc/config/$CONF ] || : > /etc/config/$CONF
+	changed=""; dhcp=""
+	fix_names
+	guard_guest
+	guard_devices
+	guard_night
+	[ "$2" = quick ] || guard_net
+	[ -n "$changed" ] && uci commit $CONF
+	echo ok
+	;;
+speed)
+	# Качаем 10 секунд и считаем, сколько успело прийти
+	t0=$(cut -d' ' -f1 /proc/uptime | tr -d .)
+	bytes=$( { timeout 10 wget -q -O - 'https://speed.cloudflare.com/__down?bytes=200000000' 2>/dev/null || true; } | wc -c)
+	t1=$(cut -d' ' -f1 /proc/uptime | tr -d .)
+	dt=$(( t1 - t0 )); [ "$dt" -gt 0 ] || dt=1
+	echo "{\"bytes\":$bytes,\"cs\":$dt,\"mbps\":$(( bytes * 8 / dt / 10000 ))}"
+	;;
+traffic-setup)
+	if ! command -v nlbw >/dev/null; then
+		if command -v apk >/dev/null; then apk update >/dev/null 2>&1; apk add nlbwmon >/dev/null 2>&1
+		else opkg update >/dev/null 2>&1; opkg install nlbwmon >/dev/null 2>&1; fi
+	fi
+	command -v nlbw >/dev/null || { echo '{"ok":false}'; exit 0; }
+	uci -q batch <<-EOF
+		set nlbwmon.@nlbwmon[0].database_directory='/var/lib/nlbwmon'
+		set nlbwmon.@nlbwmon[0].database_interval='$(date +%Y-%m-%d)/1'
+		set nlbwmon.@nlbwmon[0].database_generations='8'
+		set nlbwmon.@nlbwmon[0].commit_interval='1h'
+		commit nlbwmon
+	EOF
+	/etc/init.d/nlbwmon enable; /etc/init.d/nlbwmon restart >/dev/null 2>&1
+	echo '{"ok":true}'
+	;;
+traffic)
+	command -v nlbw >/dev/null || { echo 'null'; exit 0; }
+	printf '{'
+	i=0
+	while [ $i -lt 7 ]; do
+		d=$(date -d "@$(( now - i * 86400 ))" +%Y-%m-%d)
+		j=$(nlbw -c json -g mac -t "$d" 2>/dev/null); [ -n "$j" ] || j=null
+		[ $i -gt 0 ] && printf ','
+		printf '"%s":%s' "$d" "$j"
+		i=$(( i + 1 ))
+	done
+	echo '}'
+	;;
+*)
+	echo "usage: $0 apply|speed|traffic-setup|traffic"; exit 1 ;;
+esac
