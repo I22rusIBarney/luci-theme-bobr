@@ -43,8 +43,10 @@ out = ['#!/bin/sh',
 '[ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }',
 'umask 022',
 'mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d /usr/libexec']
+import hashlib
+BUILD = hashlib.sha1(b''.join(open(src, 'rb').read() for _, src in files)).hexdigest()[:10]
 for dst, src in files:
-    body = open(src).read()
+    body = open(src).read().replace('__BOBR_BUILD__', BUILD)
     assert 'BOBR_EOF' not in body
     out += [f"cat > {dst} <<'BOBR_EOF'", body.rstrip('\n'), 'BOBR_EOF']
 import base64, textwrap

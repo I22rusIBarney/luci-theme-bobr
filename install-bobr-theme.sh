@@ -55,7 +55,7 @@ cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 		<meta name="mobile-web-app-capable" content="yes">
 		<meta name="apple-mobile-web-app-title" content="Роутер">
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-		<link rel="stylesheet" href="{{ media }}/cascade.css">
+		<link rel="stylesheet" href="{{ media }}/cascade.css?v=7d47df3958">
 		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a6df4'/%3E%3Cpath d='M9 19a7 7 0 0 1 14 0' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='20' r='2.2' fill='white'/%3E%3C/svg%3E">
 		{% if (node?.css): %}
 		<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
@@ -65,7 +65,19 @@ cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 		{% endif %}
 		<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 		<script src="{{ resource }}/cbi.js"></script>
-		<script src="{{ media }}/names.js"></script>
+		<script src="{{ media }}/names.js?v=7d47df3958"></script>
+		<script>
+			/* LuCI помечает файлы своей версией, а она при обновлении темы не меняется — и браузер берёт старые файлы темы из кеша.
+			 * Как только LuCI создаст объект L, добавляем к версии номер сборки темы. */
+			(function() {
+				try {
+					Object.defineProperty(window, 'L', { configurable: true, set: function(v) {
+						delete window.L; window.L = v;
+						try { v.env.resource_version = (v.env.resource_version || '') + '-bobr7d47df3958'; } catch (e) {}
+					} });
+				} catch (e) {}
+			})();
+		</script>
 	</head>
 
 	<body class="bobr lang_{{ dispatcher.lang }} {{ blank_page ? 'bobr-blank' : '' }} {{ entityencode(striptags(node?.title ?? ''), true) }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
