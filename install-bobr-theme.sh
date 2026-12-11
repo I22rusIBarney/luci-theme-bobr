@@ -1052,7 +1052,6 @@ body.bobr img[src*="/icons/signal-75-100.png"], body.bobr img[src*="/icons/signa
 /* Плашки интерфейсов в духе карточек */
 body.bobr .ifacebox { min-width: 120px; border-radius: 14px; }
 body.bobr .ifacebox .ifacebox-head { color: var(--b-text) !important; font-size: 13px; font-weight: 650; letter-spacing: .02em; text-shadow: none !important; border-bottom: 1px solid var(--b-line-soft); padding: 7px 8px; }
-body.bobr .ifacebox .ifacebox-head[style] { background: rgba(var(--zone-color-rgb, 148, 163, 184), .26) !important; }
 body.bobr .ifacebox .ifacebox-head:not([style]) { background: var(--b-accent-soft) !important; color: var(--b-accent) !important; }
 body.bobr .ifacebox .ifacebox-body { padding: 8px 8px 9px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; color: var(--b-muted); }
 body.bobr .ifacebox .ifacebox-body > span { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: center; }
@@ -1230,13 +1229,30 @@ body.bobr .cbi-dynlist > .item::after { color: var(--b-muted) !important; right:
 /* Выпадающие списки в таблицах (зоны файрвола) не сжимаются до «acce▾» */
 body.bobr .table .td select, body.bobr .table .td .cbi-dropdown:not(.btn):not(.cbi-button) { min-width: 104px; }
 
-/* Бейджи зон файрвола: мягкие плашки вместо ярких полос */
-body.bobr .zonebadge {
-	border-radius: 7px !important; padding: 2px 9px !important; border: 0 !important; font-weight: 600; font-size: 12.5px;
-	background-image: linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,.45)) !important; color: #1b2333 !important;
+/* Зоны файрвола и шапки интерфейсов: нейтральные плашки в цвет темы, цвет зоны — только точкой.
+   LuCI кладёт цвет зоны в переменную --zone-color-rgb — её и берёт точка (::before). */
+body.bobr .zonebadge,
+body.bobr .ifacebox .ifacebox-head[style],
+:root[data-darkmode="true"] body.bobr .zonebadge[style],
+:root[data-darkmode="true"] body.bobr .ifacebox .ifacebox-head[style] {
+	background: var(--b-chip) !important;
+	color: var(--b-text) !important; border: 0 !important; text-shadow: none !important;
 }
-:root[data-darkmode="true"] body.bobr .zonebadge { background-image: linear-gradient(rgba(14,19,26,.55), rgba(14,19,26,.55)) !important; color: var(--b-text) !important; }
-body.bobr .zonebadge em, body.bobr .zonebadge > em { opacity: .75; font-style: normal; }
+body.bobr .zonebadge {
+	display: inline-flex !important; align-items: center; gap: 6px; border-radius: 8px !important;
+	padding: 3px 10px !important; font-weight: 600; font-size: 12.5px; line-height: 1.3;
+}
+body.bobr .zonebadge::before,
+body.bobr .ifacebox .ifacebox-head[style]::before {
+	content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%;
+	background: rgb(var(--zone-color-rgb, 148, 163, 184)); box-shadow: 0 0 0 1px rgba(0,0,0,.12);
+	filter: saturate(1.6) brightness(.85);
+}
+body.bobr .ifacebox .ifacebox-head[style] { display: flex; align-items: center; justify-content: center; gap: 7px; }
+:root[data-darkmode="true"] body.bobr .zonebadge::before,
+:root[data-darkmode="true"] body.bobr .ifacebox .ifacebox-head[style]::before { filter: saturate(1.4) brightness(1.1); box-shadow: none; }
+body.bobr .zonebadge em, body.bobr .zonebadge > em { color: var(--b-muted); font-style: normal; font-weight: 500; }
+body.bobr .zonebadge .zonebadge, body.bobr .zone-forwards .zonebadge { margin: 2px 0; }
 
 /* Метка «Скрыть/Показать» на обзоре */
 body.bobr .label[data-style], body.bobr .cbi-title-section .label { border-radius: 6px; font-size: 11px; letter-spacing: .04em; padding: 2px 8px; }
