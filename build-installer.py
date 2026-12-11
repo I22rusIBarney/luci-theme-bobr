@@ -63,7 +63,7 @@ out += [
 'chmod 644 ' + ' '.join(d for d, _ in files if not d.startswith('/usr/libexec/')),
 'chmod 755 /usr/libexec/bobr-update /usr/libexec/bobr-guard',
 '[ -f /etc/config/bobr_guard ] || : > /etc/config/bobr_guard',
-'grep -qs bobr-guard /etc/crontabs/root || echo "* * * * * /usr/libexec/bobr-guard apply >/dev/null 2>&1" >> /etc/crontabs/root',
+'mkdir -p /etc/crontabs; grep -qs bobr-guard /etc/crontabs/root || echo "* * * * * /usr/libexec/bobr-guard apply >/dev/null 2>&1" >> /etc/crontabs/root',
 '/etc/init.d/cron enable >/dev/null 2>&1 || true; /etc/init.d/cron restart >/dev/null 2>&1 || true',
 '/usr/libexec/bobr-guard apply quick >/dev/null 2>&1 || true',
 '# Русский язык: перевод LuCI и всех установленных приложений luci-app-*',

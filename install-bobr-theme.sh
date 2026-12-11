@@ -6018,7 +6018,7 @@ chmod 755 /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/
 chmod 644 /usr/share/ucode/luci/template/themes/bobr/header.ut /usr/share/ucode/luci/template/themes/bobr/footer.ut /usr/share/ucode/luci/template/themes/bobr/sysauth.ut /www/luci-static/bobr/cascade.css /www/luci-static/bobr/names.js /www/luci-static/resources/menu-bobr.js /www/luci-static/resources/view/bobr/dashboard.js /www/luci-static/resources/view/bobr/wizard.js /www/luci-static/resources/view/bobr/wifi.js /www/luci-static/resources/view/bobr/internet.js /www/luci-static/resources/view/bobr/devices.js /www/luci-static/resources/bobr/common.js /www/luci-static/resources/bobr/oui.js /www/luci-static/resources/view/bobr/update.js /usr/share/luci/menu.d/luci-app-bobr-dashboard.json /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /www/luci-static/bobr/manifest.json
 chmod 755 /usr/libexec/bobr-update /usr/libexec/bobr-guard
 [ -f /etc/config/bobr_guard ] || : > /etc/config/bobr_guard
-grep -qs bobr-guard /etc/crontabs/root || echo "* * * * * /usr/libexec/bobr-guard apply >/dev/null 2>&1" >> /etc/crontabs/root
+mkdir -p /etc/crontabs; grep -qs bobr-guard /etc/crontabs/root || echo "* * * * * /usr/libexec/bobr-guard apply >/dev/null 2>&1" >> /etc/crontabs/root
 /etc/init.d/cron enable >/dev/null 2>&1 || true; /etc/init.d/cron restart >/dev/null 2>&1 || true
 /usr/libexec/bobr-guard apply quick >/dev/null 2>&1 || true
 # Русский язык: перевод LuCI и всех установленных приложений luci-app-*
