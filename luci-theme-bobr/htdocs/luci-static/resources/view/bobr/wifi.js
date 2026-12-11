@@ -127,6 +127,9 @@ return view.extend({
 		const syncN = () => { nBody.style.display = f.nOn.checked ? '' : 'none'; };
 		f.nOn.addEventListener('change', syncN); syncN();
 		const nightCard = bk.card('clock', 'Ночной режим', 'Индикаторы на роутере гаснут ночью, Wi-Fi и интернет работают как обычно.', [ nBody ], f.nOn);
+		nightCard.id = 'night';
+		const toNight = () => { if (location.hash == '#night') setTimeout(() => nightCard.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); };
+		toNight(); window.addEventListener('hashchange', toNight);
 
 		this.err = E('p', { 'class': 'bk-err' });
 		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);

@@ -696,20 +696,40 @@ body.bobr .ifacebox {
 
 body.bobr .ifacebox .ifacebox-head { font-weight: 650; padding: 6px 8px; }
 
+/* Полоски памяти и хранилища: сама полоска тонкая, над ней цифры «162 МБ / 448 МБ (36%)» */
 body.bobr .cbi-progressbar {
+	position: relative;
 	border: 0;
 	border-radius: 999px;
 	background: var(--b-chip);
-	height: 20px;
-	overflow: hidden;
+	height: 10px;
+	min-width: 140px;
+	margin: 1.7em 0 6px;
+	overflow: visible;
 }
 
 body.bobr .cbi-progressbar > div {
 	background: linear-gradient(90deg, #3b82ff, #2a6df4);
 	border-radius: 999px;
+	max-width: 100%;
 }
 
-body.bobr .cbi-progressbar::before { color: var(--b-text); font-weight: 600; font-size: 12px; }
+body.bobr .cbi-progressbar::before {
+	content: attr(title);
+	position: absolute;
+	top: -1.6em;
+	left: 0;
+	right: 0;
+	color: var(--b-text);
+	font-weight: 550;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body.bobr .label, body.bobr header [data-indicator] { text-transform: none; letter-spacing: 0; }
 
 body.bobr .cbi-tooltip { border-radius: 10px; box-shadow: var(--b-shadow-lg); }
 

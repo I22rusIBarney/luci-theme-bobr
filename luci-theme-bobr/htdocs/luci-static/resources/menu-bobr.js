@@ -58,6 +58,7 @@ const SIMPLE = [
 		[ 'Обновление и резервная копия', 'system/flash' ],
 		[ 'Пакеты', 'system/package-manager' ],
 		[ 'Пакеты', 'system/opkg' ],
+		[ 'Ночной режим', 'bobr/wifi', '#night' ],
 		[ 'Мастер настройки', 'bobr/wizard' ],
 		[ 'Обновление темы', 'bobr/update' ],
 		[ 'Журнал', 'status/logs' ],
@@ -133,7 +134,7 @@ return baseclass.extend({
 	renderSimple(modeNode, base, ul) {
 		const here = L.env.requestpath.slice(1).join('/');
 		let crumb = null;
-		const link = (title, path) => E('a', { 'href': L.url(base, path) }, [ title ]);
+		const link = (title, path, hash) => E('a', { 'href': L.url(base, path) + (hash || '') }, [ title ]);
 
 		SIMPLE.forEach(item => {
 			let pages = [];
@@ -143,7 +144,7 @@ return baseclass.extend({
 					if (c) ui.menu.getChildren(c).forEach(p => pages.push([ _(p.title), cat + '/' + p.name ]));
 				});
 			else if (item.pages)
-				item.pages.forEach(([ t, path ]) => { if (this.lookup(modeNode, path) && !pages.some(x => x[0] == t)) pages.push([ t, path ]); });
+				item.pages.forEach(([ t, path, hash ]) => { if (this.lookup(modeNode, path) && !pages.some(x => x[0] == t)) pages.push([ t, path, hash ]); });
 
 			if (item.path) {
 				if (!this.lookup(modeNode, item.path)) return;
@@ -157,7 +158,7 @@ return baseclass.extend({
 
 			if (!pages.length && !item.apps) return;
 
-			const activePage = pages.find(p => p[1] && (here == p[1] || here.indexOf(p[1] + '/') == 0));
+			const activePage = pages.find(p => p[1] && !p[2] && (here == p[1] || here.indexOf(p[1] + '/') == 0));
 			if (activePage) crumb = [ item.title, activePage[0] ];
 			const li = E('li', { 'class': 'side-cat' + (activePage ? ' active open' : '') });
 			const head = E('a', { 'href': '#', 'class': 'side-head' }, [ icon(item.icon), E('span', {}, [ item.title ]), chevron() ]);
@@ -167,7 +168,7 @@ return baseclass.extend({
 				ul.querySelectorAll('.side-cat.open').forEach(o => o.classList.remove('open'));
 				if (!was) li.classList.add('open');
 			});
-			const sub = E('ul', { 'class': 'side-sub' }, pages.map(p => E('li', { 'class': p == activePage ? 'active' : '' }, [ link(p[0], p[1]) ])));
+			const sub = E('ul', { 'class': 'side-sub' }, pages.map(p => E('li', { 'class': p == activePage ? 'active' : '' }, [ link(p[0], p[1], p[2]) ])));
 			if (item.apps) {
 				this.appsSub = sub;
 				if (!pages.length) sub.appendChild(E('li', {}, [ E('a', { 'href': L.url(base, 'system/package-manager') }, [ 'Установить приложение…' ]) ]));
