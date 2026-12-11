@@ -103,6 +103,10 @@ input.bk-switch:checked::after { transform: translateX(18px) !important; }
 .bk-btn.primary { background: var(--a) !important; border-color: var(--a) !important; color: #fff !important; }
 .bk-btn.link { border-color: transparent !important; color: var(--m) !important; padding: 0 8px !important; }
 .bk-btn[disabled] { opacity: .55; cursor: default; }
+.bk-qr { display: flex; align-items: center; gap: 16px; padding: 14px; margin: 0 0 14px; border-radius: 14px; background: var(--chip); }
+.bk-qr-img { flex: 0 0 132px; width: 132px; padding: 8px; background: #fff; border-radius: 12px; }
+.bk-qr b { display: block; margin-bottom: 4px; } .bk-qr span { color: var(--m); font-size: 13px; line-height: 1.4; }
+@media (max-width: 480px) { .bk-qr { flex-direction: column; text-align: center; } .bk-qr-img { width: 200px; flex-basis: auto; } }
 .bk-err { color: var(--err); font-size: 13.5px; margin: 6px 0 0; min-height: 1em; line-height: 1.4; }
 .bk-err:empty { display: none; }
 .bk-status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--chip); font-size: 14.5px; }
@@ -376,6 +380,69 @@ return baseclass.extend({
 		}, () => Date.now() > until ? false : new Promise(r => setTimeout(r, 2000)).then(step));
 		return step();
 	},
+
+	addIcons(o) { Object.assign(PATHS, o); },
+
+	/* ---------- Устройства: подписи, пауза, расписание (конфиг bobr_guard) ---------- */
+	guardId(mac) { return 'd_' + String(mac).replace(/[^0-9a-f]/gi, '').toLowerCase(); },
+
+	guardDev(mac) { return uci.get('bobr_guard', this.guardId(mac)) || null; },
+
+	guardEnsure(mac) {
+		const id = this.guardId(mac);
+		if (!uci.get('bobr_guard', id)) { uci.add('bobr_guard', 'device', id); uci.set('bobr_guard', id, 'mac', String(mac).toUpperCase()); }
+		return id;
+	},
+
+	/* Как в /usr/libexec/bobr-guard: окно может переходить через полночь, days — дни недели 1..7 */
+	inWindow(from, to, days, at) {
+		const d = at || new Date(), num = v => +String(v || '').replace(/\D/g, '') || 0;
+		const hm = d.getHours() * 100 + d.getMinutes(), f = num(from), t = num(to);
+		let dow = d.getDay() || 7;
+		if (f == t) return false;
+		if (f < t) { if (hm < f || hm >= t) return false; }
+		else if (hm < f) { if (hm >= t) return false; dow = dow == 1 ? 7 : dow - 1; }
+		const list = [].concat(days || []).join(' ').split(/\s+/).filter(x => x);
+		return !list.length || list.includes(String(dow));
+	},
+
+	/* null — ограничений нет; { why: 'pause', until } или { why: 'sched', on } */
+	guardBlock(mac) {
+		const g = this.guardDev(mac);
+		if (!g) return null;
+		if (+g.pause_until > Date.now() / 1000) return { why: 'pause', until: +g.pause_until };
+		if (g.sched == '1' && this.inWindow(g.off, g.on, g.days)) return { why: 'sched', on: g.on };
+		return null;
+	},
+
+	/* «Новое» устройство: впервые замечено этим браузером за последние сутки */
+	isNew(mac) {
+		let seen = null;
+		const now = Date.now();
+		try { seen = JSON.parse(localStorage.getItem('bobr-seen') || 'null'); } catch (e) {}
+		seen = seen || { _init: now };
+		if (!seen[mac]) {
+			seen[mac] = now - seen._init < 120000 ? 1 : now;   /* всё, что было в сети при первом открытии, — не новое */
+			try { localStorage.setItem('bobr-seen', JSON.stringify(seen)); } catch (e) {}
+		}
+		return seen[mac] > 1 && now - seen[mac] < 86400000;
+	},
+
+	/* Пароль, который легко продиктовать: «sosna-7342» */
+	easyPassword() {
+		const w = [ 'sosna', 'luna', 'bobr', 'reka', 'klen', 'zima', 'leto', 'more', 'gora', 'lisa', 'kedr', 'vega', 'oblako', 'tigr', 'sova', 'mayak' ];
+		const r = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+		return w[r(w.length)] + '-' + w[r(w.length)] + '-' + (1000 + r(9000));
+	},
+
+	/* Запустить /usr/libexec/bobr-guard и разобрать JSON-ответ (null — не вышло) */
+	guardExec(args) {
+		return L.resolveDefault(fs.exec('/usr/libexec/bobr-guard', args), null).then(r => {
+			try { return r && r.code === 0 ? JSON.parse(r.stdout) : null; } catch (e) { return null; }
+		});
+	},
+
+	hhmm(epoch) { const d = new Date(epoch * 1000); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); },
 
 	plural(n, one, few, many) {
 		const m10 = n % 10, m100 = n % 100;

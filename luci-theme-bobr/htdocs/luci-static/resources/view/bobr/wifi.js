@@ -4,6 +4,7 @@
 'require ui';
 'require rpc';
 'require bobr.common as bk';
+'require fs';
 
 /* «Мои сети и Wi-Fi» в духе Keenetic: одна домашняя сеть на все диапазоны, диапазоны отдельно, гостевая сеть.
  * Никаких radio0, wlan0 и названий чипов. Полная страница LuCI — в режиме эксперта. */
@@ -15,7 +16,7 @@ const GUEST_NET = '192.168.3.1';
 
 return view.extend({
 	load() {
-		return Promise.all([ uci.load('wireless'), uci.load('network'), uci.load('dhcp'), uci.load('firewall'), L.resolveDefault(callWireless(), {}) ])
+		return Promise.all([ uci.load('wireless'), uci.load('network'), uci.load('dhcp'), uci.load('firewall'), L.resolveDefault(callWireless(), {}), uci.load('bobr_guard').catch(() => null), L.resolveDefault(L.require('uqr'), null).then(q => { this.uqr = q; }) ])
 			.then(d => {
 				const live = d[4] || {}, jobs = [];
 				Object.keys(live).forEach(radio => (live[radio].interfaces || []).forEach(i => {
@@ -101,16 +102,37 @@ return view.extend({
 		f.gOn = bk.switchEl(gOn);
 		f.gSsid = bk.input(g[0]?.ssid || (first.ssid || 'Home') + '-Guest');
 		f.gKey = bk.password(g[0]?.key || '', 'пусто — без пароля');
-		const gBody = E('div', { 'class': 'bk-grid' }, [ bk.field('Имя гостевой сети', f.gSsid), bk.field('Пароль', f.gKey, 'Можно оставить пустым — сеть будет открытой.') ]);
+		const offAt = +uci.get('bobr_guard', 'guest', 'off_at') || 0;
+		f.gTimer = bk.select([ [ '', 'Не выключать' ], [ '3', 'Через 3 часа' ], [ '12', 'Через 12 часов' ], [ 'night', 'В полночь' ], [ '24', 'Через сутки' ] ].concat(offAt > Date.now() / 1000 ? [ [ 'keep', 'В ' + bk.hhmm(offAt) + ', как задано' ] ] : []),
+			offAt > Date.now() / 1000 ? 'keep' : '');
+		const newPass = E('button', { 'class': 'bk-btn', 'type': 'button' }, [ 'Новый пароль' ]);
+		newPass.addEventListener('click', () => { f.gKey.input.value = bk.easyPassword(); f.gKey.input.type = 'text'; f.gKey.input.dispatchEvent(new Event('input')); });
+		const qr = gOn && g[0]?.ssid ? this.guestQr(g[0].ssid, g[0].key) : '';
+		const gBody = E('div', {}, [
+			qr,
+			E('div', { 'class': 'bk-grid' }, [ bk.field('Имя гостевой сети', f.gSsid), bk.field('Пароль', f.gKey, 'Пустое поле — сеть без пароля.') ]),
+			E('div', { 'class': 'dc-btns', 'style': 'display:flex;gap:8px;margin:10px 0 14px' }, [ newPass ]),
+			bk.field('Выключить гостевую сеть', f.gTimer, 'Удобно, когда гости ушли: сеть выключится сама.')
+		]);
 		const syncG = () => { gBody.style.display = f.gOn.checked ? '' : 'none'; };
 		f.gOn.addEventListener('change', syncG); syncG();
 		const guest = bk.card('guest', 'Гостевая сеть', 'Интернет для гостей. Ваши компьютеры, телефоны и сам роутер им не видны.', [ gBody ], f.gOn);
+
+		/* Ночной режим */
+		const night = uci.get('bobr_guard', 'night') || {};
+		f.nOn = bk.switchEl(night.leds == '1');
+		f.nFrom = E('input', { 'type': 'time', 'class': 'cbi-input-text', 'value': night.from || '23:00' });
+		f.nTo = E('input', { 'type': 'time', 'class': 'cbi-input-text', 'value': night.to || '07:00' });
+		const nBody = E('div', { 'class': 'bk-grid' }, [ bk.field('С', f.nFrom), bk.field('До', f.nTo) ]);
+		const syncN = () => { nBody.style.display = f.nOn.checked ? '' : 'none'; };
+		f.nOn.addEventListener('change', syncN); syncN();
+		const nightCard = bk.card('clock', 'Ночной режим', 'Индикаторы на роутере гаснут ночью, Wi-Fi и интернет работают как обычно.', [ nBody ], f.nOn);
 
 		this.err = E('p', { 'class': 'bk-err' });
 		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);
 
 		return bk.page('Мои сети и Wi-Fi', 'Имя и пароль сети, диапазоны и гостевой доступ.', [
-			home, bands, guest, this.err,
+			home, bands, guest, nightCard, this.err,
 			E('p', { 'class': 'bk-note' }, [ 'Если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Поменяли имя или пароль, сидя на Wi-Fi, — подключитесь к сети заново за это время.' ]),
 			E('div', { 'class': 'bk-actions' }, [ E('a', { 'class': 'bk-more', 'href': L.url('admin/network/wireless') }, [ 'Расширенные настройки Wi-Fi' ]), E('div', { 'class': 'bk-right' }, [ save ]) ])
 		]);
@@ -159,8 +181,10 @@ return view.extend({
 		});
 
 		this.saveGuest(gn, gk);
+		this.saveGuard();
 
 		return bk.applyWithDialog(() => bk.wifiHealthy(!wifiOff), 'Применяем настройки Wi-Fi').then(res => {
+			L.resolveDefault(fs.exec('/usr/libexec/bobr-guard', [ 'apply', 'quick' ]), null);
 			if (res.ok) {
 				ui.addNotification(null, E('p', {}, [ 'Готово, Wi-Fi работает с новыми настройками.' ]), 'info');
 				setTimeout(() => location.reload(), 1200);
@@ -170,6 +194,44 @@ return view.extend({
 				setTimeout(() => location.reload(), 6000);
 			}
 		}).catch(e => { this.err.textContent = e.message; });
+	},
+
+	/* Таймер гостевой сети и ночной режим — в /etc/config/bobr_guard, их исполняет служба bobr-guard */
+	saveGuard() {
+		const f = this.f, t = f.gTimer.value;
+		if (!uci.get('bobr_guard', 'guest')) uci.add('bobr_guard', 'guest', 'guest');
+		if (!uci.get('bobr_guard', 'night')) uci.add('bobr_guard', 'night', 'night');
+		if (t != 'keep') {
+			let at = null;
+			if (t == 'night') { const d = new Date(); d.setHours(24, 0, 0, 0); at = d.getTime(); }
+			else if (t) at = Date.now() + t * 3600e3;
+			uci.set('bobr_guard', 'guest', 'off_at', f.gOn.checked && at ? String(Math.floor(at / 1000)) : null);
+		}
+		if (!f.gOn.checked) uci.set('bobr_guard', 'guest', 'off_at', null);
+		uci.set('bobr_guard', 'night', 'leds', f.nOn.checked ? '1' : null);
+		uci.set('bobr_guard', 'night', 'from', f.nOn.checked ? f.nFrom.value : null);
+		uci.set('bobr_guard', 'night', 'to', f.nOn.checked ? f.nTo.value : null);
+	},
+
+	fitSvg(el) {
+		const w = parseFloat(el.getAttribute('width')), h = parseFloat(el.getAttribute('height'));
+		if (!el.getAttribute('viewBox') && w && h) el.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+		el.removeAttribute('width'); el.removeAttribute('height');
+		el.setAttribute('style', 'width:100%;height:auto;display:block');
+		return el;
+	},
+
+	/* QR-код для подключения гостей камерой телефона */
+	guestQr(ssid, key) {
+		if (!this.uqr) return '';
+		const esc = v => String(v || '').replace(/([\\;,:"])/g, '\\$1');
+		const data = 'WIFI:T:' + (key ? 'WPA' : 'nopass') + ';S:' + esc(ssid) + ';' + (key ? 'P:' + esc(key) + ';' : '') + ';';
+		let svg;
+		try { svg = this.uqr.renderSVG(data, { pixelSize: 4, whiteColor: '#fff', blackColor: '#0e131b', ecc: 'M' }); } catch (e) { return ''; }
+		return E('div', { 'class': 'bk-qr' }, [
+			E('div', { 'class': 'bk-qr-img' }, [ this.fitSvg(E(svg)) ]),
+			E('div', {}, [ E('b', {}, [ 'Наведите камеру телефона на код' ]), E('span', {}, [ 'Телефон подключится к сети «' + ssid + '» сам, пароль вводить не нужно.' ]) ])
+		]);
 	},
 
 	/* Гостевая сеть: свой мост, адреса 192.168.3.x, своя зона файрвола только в интернет */

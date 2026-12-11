@@ -46,8 +46,10 @@
 				]
 			},
 			"uci": [
-				"wireless",
-				"luci"
+				"bobr_guard",
+				"dhcp",
+				"luci",
+				"wireless"
 			]
 		},
 		"write": {
@@ -57,6 +59,8 @@
 				]
 			},
 			"uci": [
+				"bobr_guard",
+				"dhcp",
 				"wireless"
 			]
 		}
@@ -147,6 +151,42 @@
 					"exec"
 				]
 			}
+		}
+	},
+	"luci-app-bobr-guard": {
+		"description": "Пауза, расписание, гостевой таймер и ночной режим темы «Бобр»",
+		"read": {
+			"file": {
+				"/tmp/bobr-outages": [
+					"read"
+				],
+				"/usr/libexec/bobr-guard speed": [
+					"exec"
+				],
+				"/usr/libexec/bobr-guard traffic": [
+					"exec"
+				]
+			},
+			"uci": [
+				"bobr_guard",
+				"nlbwmon"
+			]
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/bobr-guard apply": [
+					"exec"
+				],
+				"/usr/libexec/bobr-guard apply quick": [
+					"exec"
+				],
+				"/usr/libexec/bobr-guard traffic-setup": [
+					"exec"
+				]
+			},
+			"uci": [
+				"bobr_guard"
+			]
 		}
 	}
 }
