@@ -6,13 +6,13 @@ set -e
 if [ "$1" = "--remove" ]; then
   uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci -q delete luci.themes.Bobr || true; uci commit luci
   rm -rf /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/menu-bobr.js \
-         /www/luci-static/resources/view/bobr /usr/share/luci/menu.d/luci-app-bobr-dashboard.json \
+         /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d/luci-app-bobr-dashboard.json \
          /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /tmp/luci-*
   /etc/init.d/rpcd restart
   echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0
 fi
 [ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }
-mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/view/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d
+mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d
 cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 {#
  Тема «Бобр» для LuCI (OpenWrt 23.05): боковое меню, карточки, светлая и тёмная версии.
@@ -40,6 +40,7 @@ cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 				mq.addEventListener('change', window.bobrApplyTheme);
 				window.bobrApplyTheme();
 			})();
+			{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}window.bobrNoPass = true;{% endif %}
 		</script>
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 		<meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
@@ -1001,29 +1002,52 @@ body.bobr input[type="checkbox"]::after { top: 4px; left: 4px; width: 10px; heig
 body.bobr input[type="checkbox"]:checked::after { background: #fff; }
 
 /* ---------- Современные значки вместо старых картинок LuCI ---------- */
-body.bobr img[src*="/resources/icons/"]:not([src$=".gif"]) { width: 22px !important; height: 22px !important; vertical-align: middle; object-fit: contain; }
-body.bobr img[src*="/icons/ethernet.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='6' width='17' height='12' rx='2.5'/%3E%3Cpath d='M8 18v-3.5h8V18M8 9.5h.01M12 9.5h.01M16 9.5h.01'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/ethernet_disabled.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='6' width='17' height='12' rx='2.5'/%3E%3Cpath d='M8 18v-3.5h8V18M8 9.5h.01M12 9.5h.01M16 9.5h.01'/%3E%3C/svg%3E"); opacity: .7; }
-body.bobr img[src*="/icons/bridge.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5.5' cy='15' r='2.5'/%3E%3Ccircle cx='18.5' cy='15' r='2.5'/%3E%3Ccircle cx='12' cy='6.5' r='2.5'/%3E%3Cpath d='M8 15h8M7 13l3.5-4.5M17 13l-3.5-4.5'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/bridge_disabled.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5.5' cy='15' r='2.5'/%3E%3Ccircle cx='18.5' cy='15' r='2.5'/%3E%3Ccircle cx='12' cy='6.5' r='2.5'/%3E%3Cpath d='M8 15h8M7 13l3.5-4.5M17 13l-3.5-4.5'/%3E%3C/svg%3E"); opacity: .7; }
-body.bobr img[src*="/icons/wifi.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0'/%3E%3Ccircle cx='12' cy='19.5' r='.9' fill='%233b82f6'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/wifi_disabled.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0'/%3E%3Ccircle cx='12' cy='19.5' r='.9' fill='%2394a3b8'/%3E%3C/svg%3E"); opacity: .7; }
-body.bobr img[src*="/icons/switch.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='10' rx='2.5'/%3E%3Cpath d='M7 12h.01M10.3 12h.01M13.7 12h.01M17 12h.01'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/switch_disabled.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='10' rx='2.5'/%3E%3Cpath d='M7 12h.01M10.3 12h.01M13.7 12h.01M17 12h.01'/%3E%3C/svg%3E"); opacity: .7; }
-body.bobr img[src*="/icons/vlan.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9-9-9z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.3'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/vlan_disabled.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9-9-9z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.3'/%3E%3C/svg%3E"); opacity: .7; }
-body.bobr img[src*="/icons/alias.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/alias_disabled.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E"); opacity: .7; }
-body.bobr img[src*="/icons/tunnel.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z'/%3E%3Cpath d='M9 12h6M12 9v6'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/tunnel_disabled.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z'/%3E%3Cpath d='M9 12h6M12 9v6'/%3E%3C/svg%3E"); opacity: .7; }
-body.bobr img[src*="/icons/port_up.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2322c55e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='6' width='17' height='12' rx='2.5'/%3E%3Cpath d='M8 18v-3.5h8V18'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/port_down.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='6' width='17' height='12' rx='2.5'/%3E%3Cpath d='M8 18v-3.5h8V18'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/signal-none.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='none' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.0' y='16' width='3' height='4' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='8.5' y='12' width='3' height='8' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='13.0' y='8' width='3' height='12' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='17.5' y='4' width='3' height='16' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/signal-0.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='none' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.0' y='16' width='3' height='4' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='8.5' y='12' width='3' height='8' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='13.0' y='8' width='3' height='12' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='17.5' y='4' width='3' height='16' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/signal-0-25.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='none' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.0' y='16' width='3' height='4' rx='1' fill='%23ef4444' stroke='none' opacity='1'/%3E%3Crect x='8.5' y='12' width='3' height='8' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='13.0' y='8' width='3' height='12' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='17.5' y='4' width='3' height='16' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/signal-25-50.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='none' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.0' y='16' width='3' height='4' rx='1' fill='%23f59e0b' stroke='none' opacity='1'/%3E%3Crect x='8.5' y='12' width='3' height='8' rx='1' fill='%23f59e0b' stroke='none' opacity='1'/%3E%3Crect x='13.0' y='8' width='3' height='12' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3Crect x='17.5' y='4' width='3' height='16' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/signal-50-75.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='none' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.0' y='16' width='3' height='4' rx='1' fill='%2322c55e' stroke='none' opacity='1'/%3E%3Crect x='8.5' y='12' width='3' height='8' rx='1' fill='%2322c55e' stroke='none' opacity='1'/%3E%3Crect x='13.0' y='8' width='3' height='12' rx='1' fill='%2322c55e' stroke='none' opacity='1'/%3E%3Crect x='17.5' y='4' width='3' height='16' rx='1' fill='%2394a3b8' stroke='none' opacity='.35'/%3E%3C/svg%3E"); }
-body.bobr img[src*="/icons/signal-75-100.png"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='none' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.0' y='16' width='3' height='4' rx='1' fill='%2322c55e' stroke='none' opacity='1'/%3E%3Crect x='8.5' y='12' width='3' height='8' rx='1' fill='%2322c55e' stroke='none' opacity='1'/%3E%3Crect x='13.0' y='8' width='3' height='12' rx='1' fill='%2322c55e' stroke='none' opacity='1'/%3E%3Crect x='17.5' y='4' width='3' height='16' rx='1' fill='%2322c55e' stroke='none' opacity='1'/%3E%3C/svg%3E"); }
+body.bobr img[src*="/resources/icons/"]:not([src$=".gif"]):not([src*="loading"]) { width: 26px !important; height: 26px !important; vertical-align: middle; object-fit: contain; margin: 1px; }
+body.bobr img[src*="/icons/ethernet.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3Cpath%20d=%27M9%209v2.2M11%209v2.2M13%209v2.2M15%209v2.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/ethernet_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3Cpath%20d=%27M9%209v2.2M11%209v2.2M13%209v2.2M15%209v2.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/ethernet.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3Cpath%20d=%27M9%209v2.2M11%209v2.2M13%209v2.2M15%209v2.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/ethernet_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3Cpath%20d=%27M9%209v2.2M11%209v2.2M13%209v2.2M15%209v2.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/bridge.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%274%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%2714%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%279%27%20y=%2714%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Cpath%20d=%27M7%2010v2h10v-2M12%2012v2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/bridge_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%274%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%2714%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%279%27%20y=%2714%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Cpath%20d=%27M7%2010v2h10v-2M12%2012v2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/bridge.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%274%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%2714%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%279%27%20y=%2714%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Cpath%20d=%27M7%2010v2h10v-2M12%2012v2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/bridge_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%274%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%2714%27%20y=%274%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Crect%20x=%279%27%20y=%2714%27%20width=%276%27%20height=%276%27%20rx=%271.5%27/%3E%3Cpath%20d=%27M7%2010v2h10v-2M12%2012v2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wifi.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%2011.5a10%2010%200%200%201%2014%200M8%2014.8a5.5%205.5%200%200%201%208%200%27/%3E%3Ccircle%20cx=%2712%27%20cy=%2718%27%20r=%271.2%27%20fill=%27%232a6df4%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wifi_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%2011.5a10%2010%200%200%201%2014%200M8%2014.8a5.5%205.5%200%200%201%208%200%27/%3E%3Ccircle%20cx=%2712%27%20cy=%2718%27%20r=%271.2%27%20fill=%27%2394a3b8%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wifi.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%2011.5a10%2010%200%200%201%2014%200M8%2014.8a5.5%205.5%200%200%201%208%200%27/%3E%3Ccircle%20cx=%2712%27%20cy=%2718%27%20r=%271.2%27%20fill=%27%232a6df4%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wifi_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%2011.5a10%2010%200%200%201%2014%200M8%2014.8a5.5%205.5%200%200%201%208%200%27/%3E%3Ccircle%20cx=%2712%27%20cy=%2718%27%20r=%271.2%27%20fill=%27%2394a3b8%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/switch.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%273.5%27%20y=%277%27%20width=%2717%27%20height=%2710%27%20rx=%272.5%27/%3E%3Cpath%20d=%27M7.5%2012h.01M10.5%2012h.01M13.5%2012h.01M16.5%2012h.01%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/switch_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%273.5%27%20y=%277%27%20width=%2717%27%20height=%2710%27%20rx=%272.5%27/%3E%3Cpath%20d=%27M7.5%2012h.01M10.5%2012h.01M13.5%2012h.01M16.5%2012h.01%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/switch.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%273.5%27%20y=%277%27%20width=%2717%27%20height=%2710%27%20rx=%272.5%27/%3E%3Cpath%20d=%27M7.5%2012h.01M10.5%2012h.01M13.5%2012h.01M16.5%2012h.01%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/switch_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Crect%20x=%273.5%27%20y=%277%27%20width=%2717%27%20height=%2710%27%20rx=%272.5%27/%3E%3Cpath%20d=%27M7.5%2012h.01M10.5%2012h.01M13.5%2012h.01M16.5%2012h.01%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vlan.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%2012V5.5A1.5%201.5%200%200%201%205.5%204H12l8%208-8%208-8-8z%27/%3E%3Ccircle%20cx=%278.5%27%20cy=%278.5%27%20r=%271.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vlan_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%2012V5.5A1.5%201.5%200%200%201%205.5%204H12l8%208-8%208-8-8z%27/%3E%3Ccircle%20cx=%278.5%27%20cy=%278.5%27%20r=%271.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vlan.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%2012V5.5A1.5%201.5%200%200%201%205.5%204H12l8%208-8%208-8-8z%27/%3E%3Ccircle%20cx=%278.5%27%20cy=%278.5%27%20r=%271.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vlan_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%2012V5.5A1.5%201.5%200%200%201%205.5%204H12l8%208-8%208-8-8z%27/%3E%3Ccircle%20cx=%278.5%27%20cy=%278.5%27%20r=%271.2%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/alias.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M10%2014a4%204%200%200%200%205.7%200l3-3a4%204%200%200%200-5.7-5.7l-1%201M14%2010a4%204%200%200%200-5.7%200l-3%203a4%204%200%200%200%205.7%205.7l1-1%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/alias_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M10%2014a4%204%200%200%200%205.7%200l3-3a4%204%200%200%200-5.7-5.7l-1%201M14%2010a4%204%200%200%200-5.7%200l-3%203a4%204%200%200%200%205.7%205.7l1-1%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/alias.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M10%2014a4%204%200%200%200%205.7%200l3-3a4%204%200%200%200-5.7-5.7l-1%201M14%2010a4%204%200%200%200-5.7%200l-3%203a4%204%200%200%200%205.7%205.7l1-1%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/alias_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M10%2014a4%204%200%200%200%205.7%200l3-3a4%204%200%200%200-5.7-5.7l-1%201M14%2010a4%204%200%200%200-5.7%200l-3%203a4%204%200%200%200%205.7%205.7l1-1%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/tunnel.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/tunnel_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/tunnel.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/tunnel_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wireguard.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wireguard_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wireguard.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/wireguard_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M12%204l7%202.8v5c0%204.4-3%207-7%208.2-4-1.2-7-3.8-7-8.2v-5L12%204z%27/%3E%3Cpath%20d=%27M9.5%2012l1.8%201.8%203.5-3.6%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vrf.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Ccircle%20cx=%2712%27%20cy=%2712%27%20r=%277%27/%3E%3Cpath%20d=%27M12%205v14M5%2012h14%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vrf_disabled.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Ccircle%20cx=%2712%27%20cy=%2712%27%20r=%277%27/%3E%3Cpath%20d=%27M12%205v14M5%2012h14%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vrf.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%232a6df4%27%20fill-opacity=%27.14%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%232a6df4%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Ccircle%20cx=%2712%27%20cy=%2712%27%20r=%277%27/%3E%3Cpath%20d=%27M12%205v14M5%2012h14%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/vrf_disabled.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Ccircle%20cx=%2712%27%20cy=%2712%27%20r=%277%27/%3E%3Cpath%20d=%27M12%205v14M5%2012h14%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/port_up.png"], body.bobr img[src*="/icons/port_pse_up.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2316a34a%27%20fill-opacity=%27.16%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2316a34a%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/port_down.png"], body.bobr img[src*="/icons/port_pse_down.png"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/port_up.svg"], body.bobr img[src*="/icons/port_pse_up.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2316a34a%27%20fill-opacity=%27.16%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2316a34a%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/port_down.svg"], body.bobr img[src*="/icons/port_pse_down.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20width=%2728%27%20height=%2728%27%20rx=%278%27%20fill=%27%2394a3b8%27%20fill-opacity=%27.12%27/%3E%3Cg%20transform=%27translate%282%202%29%27%20fill=%27none%27%20stroke=%27%2394a3b8%27%20stroke-width=%271.9%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%206h14v9h-3.5v3h-7v-3H5z%27/%3E%3C/g%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/signal-none.png"], body.bobr img[src*="/icons/signal-none.svg"], body.bobr img[src*="/icons/signal-0.png"], body.bobr img[src*="/icons/signal-0.svg"], body.bobr img[src*="/icons/signal-000-000.png"], body.bobr img[src*="/icons/signal-000-000.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20x=%275%27%20y=%2718%27%20width=%273.2%27%20height=%274%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3Crect%20x=%2710%27%20y=%2714%27%20width=%273.2%27%20height=%278%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3Crect%20x=%2715%27%20y=%2710%27%20width=%273.2%27%20height=%2712%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3Crect%20x=%2720%27%20y=%276%27%20width=%273.2%27%20height=%2716%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/signal-0-25.png"], body.bobr img[src*="/icons/signal-0-25.svg"], body.bobr img[src*="/icons/signal-000-025.png"], body.bobr img[src*="/icons/signal-000-025.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20x=%275%27%20y=%2718%27%20width=%273.2%27%20height=%274%27%20rx=%271.2%27%20fill=%27%23ef4444%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2710%27%20y=%2714%27%20width=%273.2%27%20height=%278%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3Crect%20x=%2715%27%20y=%2710%27%20width=%273.2%27%20height=%2712%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3Crect%20x=%2720%27%20y=%276%27%20width=%273.2%27%20height=%2716%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/signal-25-50.png"], body.bobr img[src*="/icons/signal-25-50.svg"], body.bobr img[src*="/icons/signal-025-050.png"], body.bobr img[src*="/icons/signal-025-050.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20x=%275%27%20y=%2718%27%20width=%273.2%27%20height=%274%27%20rx=%271.2%27%20fill=%27%23f59e0b%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2710%27%20y=%2714%27%20width=%273.2%27%20height=%278%27%20rx=%271.2%27%20fill=%27%23f59e0b%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2715%27%20y=%2710%27%20width=%273.2%27%20height=%2712%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3Crect%20x=%2720%27%20y=%276%27%20width=%273.2%27%20height=%2716%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/signal-50-75.png"], body.bobr img[src*="/icons/signal-50-75.svg"], body.bobr img[src*="/icons/signal-050-075.png"], body.bobr img[src*="/icons/signal-050-075.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20x=%275%27%20y=%2718%27%20width=%273.2%27%20height=%274%27%20rx=%271.2%27%20fill=%27%2316a34a%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2710%27%20y=%2714%27%20width=%273.2%27%20height=%278%27%20rx=%271.2%27%20fill=%27%2316a34a%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2715%27%20y=%2710%27%20width=%273.2%27%20height=%2712%27%20rx=%271.2%27%20fill=%27%2316a34a%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2720%27%20y=%276%27%20width=%273.2%27%20height=%2716%27%20rx=%271.2%27%20fill=%27%2394a3b8%27%20fill-opacity=%270.35%27/%3E%3C/svg%3E"); }
+body.bobr img[src*="/icons/signal-75-100.png"], body.bobr img[src*="/icons/signal-75-100.svg"], body.bobr img[src*="/icons/signal-075-100.png"], body.bobr img[src*="/icons/signal-075-100.svg"] { content: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Crect%20x=%275%27%20y=%2718%27%20width=%273.2%27%20height=%274%27%20rx=%271.2%27%20fill=%27%2316a34a%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2710%27%20y=%2714%27%20width=%273.2%27%20height=%278%27%20rx=%271.2%27%20fill=%27%2316a34a%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2715%27%20y=%2710%27%20width=%273.2%27%20height=%2712%27%20rx=%271.2%27%20fill=%27%2316a34a%27%20fill-opacity=%271%27/%3E%3Crect%20x=%2720%27%20y=%276%27%20width=%273.2%27%20height=%2716%27%20rx=%271.2%27%20fill=%27%2316a34a%27%20fill-opacity=%271%27/%3E%3C/svg%3E"); }
 
 /* Плашки интерфейсов в духе карточек */
 body.bobr .ifacebox { min-width: 120px; border-radius: 14px; }
@@ -1167,6 +1191,15 @@ body.bobr-blank { padding-top: env(safe-area-inset-top, 0px); padding-bottom: en
 	header.topbar { min-height: calc(56px + env(safe-area-inset-top, 0px)); }
 	body.bobr .cbi-page-actions { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 }
+
+
+/* ---------- Интерфейсы на телефоне ---------- */
+body.bobr #cbi-network-interface .td { white-space: normal !important; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 640px) {
+	body.bobr #cbi-network-interface .tr { flex-wrap: wrap; }
+	body.bobr #cbi-network-interface .td[data-name="_ifacebox"] { flex: 0 0 100%; max-width: 100%; }
+	body.bobr #cbi-network-interface .td[data-name="_ifacebox"] .ifacebox { width: 100%; }
+}
 BOBR_EOF
 cat > /www/luci-static/bobr/names.js <<'BOBR_EOF'
 /* Тема «Бобр»: понятные названия вместо технических терминов.
@@ -1231,6 +1264,14 @@ cat > /www/luci-static/bobr/names.js <<'BOBR_EOF'
 		'Protocol': 'Тип подключения',
 		'Routing': 'Маршруты',
 		'Diagnostics': 'Проверка связи',
+
+		/* Сведения об интерфейсе */
+		'Carrier': 'Кабель',
+		'Present': 'подключён',
+		'Absent': 'не подключён',
+		'RX': 'Получено',
+		'TX': 'Отправлено',
+		'Pkts.': 'пакетов',
 
 		/* Система и статус */
 		'Realtime Graphs': 'Графики',
@@ -1412,6 +1453,10 @@ const ICONS = {
 	statistics: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 	control:    'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2',
 	docker:     'M3 13h18c-1 4-4.5 7-9 7s-8-3-9-7zM6 9h3v4H6zM10 9h3v4h-3zM10 5h3v4h-3zM14 9h3v4h-3z',
+	globe:      'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
+	devices:    'M3 5h12v9H3zM1 18h16M18 8h4v11h-4zM20 16h.01',
+	apps:       'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6',
+	expert:     'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
 	_default:   'M4 6h16M4 12h16M4 18h10'
 };
 
@@ -1434,6 +1479,29 @@ function chevron() {
 	p.setAttribute('d', 'M9 6l6 6-6 6');
 	svg.appendChild(p);
 	return svg;
+}
+
+/* Простое меню в духе Keenetic. Пункт показывается, только если такая страница есть на роутере. */
+const SIMPLE = [
+	{ title: 'Системный монитор', icon: 'status', path: 'status/dashboard' },
+	{ title: 'Интернет', icon: 'globe', path: 'bobr/internet' },
+	{ title: 'Мои сети и Wi-Fi', icon: 'network', path: 'bobr/wifi' },
+	{ title: 'Список устройств', icon: 'devices', path: 'bobr/devices' },
+	{ title: 'Приложения', icon: 'apps', apps: [ 'services', 'vpn', 'nas' ] },
+	{ title: 'Управление', icon: 'system', pages: [
+		[ 'Общие настройки', 'system/system' ],
+		[ 'Пароль', 'system/admin' ],
+		[ 'Обновление и резервная копия', 'system/flash' ],
+		[ 'Пакеты', 'system/package-manager' ],
+		[ 'Пакеты', 'system/opkg' ],
+		[ 'Мастер настройки', 'bobr/wizard' ],
+		[ 'Журнал', 'status/logs' ],
+		[ 'Перезагрузка', 'system/reboot' ]
+	] }
+];
+
+function isExpert() {
+	try { return localStorage.getItem('bobr-expert') == '1'; } catch (e) { return false; }
 }
 
 const MODES = [ ['auto', 'Тема: авто'], ['light', 'Тема: светлая'], ['dark', 'Тема: тёмная'] ];
@@ -1490,6 +1558,62 @@ return baseclass.extend({
 		return found;
 	},
 
+	lookup(modeNode, path) {
+		let n = modeNode;
+		path.split('/').forEach(seg => { n = n && n.children ? n.children[seg] : null; });
+		return n || null;
+	},
+
+	/* Простое меню: разделы как у Keenetic, сложное — в режиме эксперта */
+	renderSimple(modeNode, base, ul) {
+		const here = L.env.requestpath.slice(1).join('/');
+		let crumb = null;
+		const link = (title, path) => E('a', { 'href': L.url(base, path) }, [ title ]);
+
+		SIMPLE.forEach(item => {
+			let pages = [];
+			if (item.apps)
+				item.apps.forEach(cat => {
+					const c = modeNode.children?.[cat];
+					if (c) ui.menu.getChildren(c).forEach(p => pages.push([ _(p.title), cat + '/' + p.name ]));
+				});
+			else if (item.pages)
+				item.pages.forEach(([ t, path ]) => { if (this.lookup(modeNode, path) && !pages.some(x => x[0] == t)) pages.push([ t, path ]); });
+
+			if (item.path) {
+				if (!this.lookup(modeNode, item.path)) return;
+				const active = here == item.path || here.indexOf(item.path + '/') == 0;
+				if (active) crumb = [ null, item.title ];
+				ul.appendChild(E('li', { 'class': 'side-cat' + (active ? ' active' : '') }, [
+					E('a', { 'href': L.url(base, item.path), 'class': 'side-head' }, [ icon(item.icon), E('span', {}, [ item.title ]) ])
+				]));
+				return;
+			}
+
+			if (!pages.length && !item.apps) return;
+
+			const activePage = pages.find(p => p[1] && (here == p[1] || here.indexOf(p[1] + '/') == 0));
+			if (activePage) crumb = [ item.title, activePage[0] ];
+			const li = E('li', { 'class': 'side-cat' + (activePage ? ' active open' : '') });
+			const head = E('a', { 'href': '#', 'class': 'side-head' }, [ icon(item.icon), E('span', {}, [ item.title ]), chevron() ]);
+			head.addEventListener('click', ev => {
+				ev.preventDefault();
+				const was = li.classList.contains('open');
+				ul.querySelectorAll('.side-cat.open').forEach(o => o.classList.remove('open'));
+				if (!was) li.classList.add('open');
+			});
+			const sub = E('ul', { 'class': 'side-sub' }, pages.map(p => E('li', { 'class': p == activePage ? 'active' : '' }, [ link(p[0], p[1]) ])));
+			if (item.apps) {
+				this.appsSub = sub;
+				if (!pages.length) sub.appendChild(E('li', {}, [ E('a', { 'href': L.url(base, 'system/package-manager') }, [ 'Установить приложение…' ]) ]));
+			}
+			li.appendChild(head);
+			li.appendChild(sub);
+			ul.appendChild(li);
+		});
+		return crumb;
+	},
+
 	renderSideMenu(modeNode, base) {
 		const nav = document.querySelector('#sidemenu'),
 		      bottom = document.querySelector('#sidebottom'),
@@ -1497,12 +1621,17 @@ return baseclass.extend({
 		      path = L.env.dispatchpath;
 		const ul = E('ul', { 'class': 'side-cats' });
 		let logout = null, crumbCat = null, crumbPage = null;
+		const expert = isExpert();
+		logout = ui.menu.getChildren(modeNode).find(c => c.name == 'logout') || null;
 
-		ui.menu.getChildren(modeNode).forEach(cat => {
-			if (cat.name == 'logout') {
-				logout = cat;
+		if (!expert) {
+			const c = this.renderSimple(modeNode, base, ul);
+			if (c) { crumbCat = c[0]; crumbPage = c[1]; }
+		}
+
+		(expert ? ui.menu.getChildren(modeNode) : []).forEach(cat => {
+			if (cat.name == 'logout')
 				return;
-			}
 
 			const pages = ui.menu.getChildren(cat);
 			const catActive = (path[1] == cat.name);
@@ -1548,6 +1677,12 @@ return baseclass.extend({
 		ICONS._ext = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 		L.resolveDefault(fs.stat('/etc/init.d/ssclash'), null).then(st => {
 			if (!st) return;
+			const url = '%s//%s:9091/settings'.format(location.protocol, location.hostname);
+			if (this.appsSub) {
+				this.appsSub.querySelectorAll('a[href$="package-manager"]').forEach(a => a.parentNode.remove());
+				this.appsSub.appendChild(E('li', {}, [ E('a', { 'href': url, 'target': '_blank', 'rel': 'noopener' }, [ 'SSClash (VPN) ↗' ]) ]));
+				return;
+			}
 			nav.appendChild(E('div', { 'class': 'side-label' }, [ 'Быстрый доступ' ]));
 			nav.appendChild(E('a', {
 				'class': 'side-head side-quick',
@@ -1575,6 +1710,15 @@ return baseclass.extend({
 			paintMode();
 		});
 		paintMode();
+
+		/* Режим эксперта: полное меню LuCI со всеми техническими разделами */
+		const expBtn = E('button', { 'type': 'button', 'class': 'side-mode side-expert' }, [ icon('expert'), E('span', {}, [ expert ? 'Режим эксперта: вкл' : 'Режим эксперта' ]) ]);
+		expBtn.title = expert ? 'Вернуть простое меню' : 'Показать все технические разделы';
+		expBtn.addEventListener('click', () => {
+			try { localStorage.setItem('bobr-expert', expert ? '0' : '1'); } catch (e) {}
+			location.reload();
+		});
+		bottom.appendChild(expBtn);
 		bottom.appendChild(modeBtn);
 
 		if (logout) {
@@ -1819,7 +1963,7 @@ return view.extend({
 		return uci.load('luci').catch(() => null).then(() => {
 			if (uci.get('luci', 'bobr', 'wizard') != '1' && !sessionStorage.getItem('bobr-wizard-seen')) {
 				try { sessionStorage.setItem('bobr-wizard-seen', '1'); } catch (e) {}
-				location.href = L.url('admin/system/bobr-wizard');
+				location.href = L.url('admin/bobr/wizard');
 				return new Promise(() => {});
 			}
 			return this.loadAll();
@@ -1962,7 +2106,7 @@ return view.extend({
 							' · клиентов: ' + clients
 						])
 					]),
-					E('a', { 'class': 'bd-btn', 'href': L.url('admin/network/wireless') }, [ 'Настроить' ])
+					E('a', { 'class': 'bd-btn', 'href': L.url('admin/bobr/wifi') }, [ 'Настроить' ])
 				]));
 			});
 		});
@@ -2111,219 +2255,128 @@ cat > /www/luci-static/resources/view/bobr/wizard.js <<'BOBR_EOF'
 'require uci';
 'require ui';
 'require rpc';
+'require bobr.common as bk';
 
-/* Мастер настройки темы «Бобр»: пароль, интернет, Wi-Fi и часовой пояс на одной странице, без технических терминов.
- * Открывается сам при первом входе (пока в /etc/config/luci нет bobr.wizard=1), потом — из меню «Система». */
+/* Мастер быстрой настройки темы «Бобр» — по мотивам NetFriend в Keenetic.
+ * Шаги: приветствие → пароль → часовой пояс → интернет → проверка связи → Wi-Fi → итог.
+ * Интернет применяется на шаге проверки, остальное — в конце; страница не перезагружается. */
 
 const callSetPassword = rpc.declare({ object: 'luci', method: 'setPassword', params: [ 'username', 'password' ], expect: { result: false } });
+const callBoard = rpc.declare({ object: 'system', method: 'board', expect: { '': {} } });
 
-const ZONES = [
-	[ 'Europe/Kaliningrad', 'EET-2', 'Калининград (UTC+2)', 2 ],
-	[ 'Europe/Moscow', 'MSK-3', 'Москва, Санкт-Петербург (UTC+3)', 3 ],
-	[ 'Europe/Samara', '<+04>-4', 'Самара, Ижевск (UTC+4)', 4 ],
-	[ 'Asia/Yekaterinburg', '<+05>-5', 'Екатеринбург, Челябинск, Пермь (UTC+5)', 5 ],
-	[ 'Asia/Omsk', '<+06>-6', 'Омск (UTC+6)', 6 ],
-	[ 'Asia/Barnaul', '<+07>-7', 'Барнаул (UTC+7)', 7 ],
-	[ 'Asia/Novosibirsk', '<+07>-7', 'Новосибирск, Томск (UTC+7)', 7 ],
-	[ 'Asia/Krasnoyarsk', '<+07>-7', 'Красноярск, Кемерово (UTC+7)', 7 ],
-	[ 'Asia/Irkutsk', '<+08>-8', 'Иркутск, Улан-Удэ (UTC+8)', 8 ],
-	[ 'Asia/Yakutsk', '<+09>-9', 'Якутск, Чита (UTC+9)', 9 ],
-	[ 'Asia/Vladivostok', '<+10>-10', 'Владивосток, Хабаровск (UTC+10)', 10 ],
-	[ 'Asia/Magadan', '<+11>-11', 'Магадан, Сахалин (UTC+11)', 11 ],
-	[ 'Asia/Kamchatka', '<+12>-12', 'Камчатка, Чукотка (UTC+12)', 12 ],
-	[ 'UTC', 'UTC', 'Всемирное время (UTC)', 0 ]
-];
+const STEPS = [ 'Пароль', 'Часовой пояс', 'Интернет', 'Проверка', 'Wi-Fi', 'Готово' ];
 
 const CSS = `
-.bw { --c: var(--b-card, #fff); --l: var(--b-line, #e3e7ee); --ls: var(--b-line-soft, #eef1f5); --t: var(--b-text, #1b2333);
-	--m: var(--b-muted, #6b7486); --a: var(--b-accent, #2a6df4); --as: var(--b-accent-soft, rgba(42,109,244,.1)); --err: var(--b-err, #e5484d);
-	max-width: 720px; margin: 0 auto; color: var(--t); }
-.bw-head { margin: 4px 0 18px; }
-.bw-head h2 { margin: 0 0 6px; font-size: 24px; border: 0; padding: 0; }
-.bw-head p { margin: 0; color: var(--m); line-height: 1.5; }
-.bw-card { background: var(--c); border: 1px solid var(--l); border-radius: var(--b-radius, 14px); box-shadow: var(--b-shadow, 0 1px 3px rgba(0,0,0,.06)); padding: 18px 20px 20px; margin-bottom: 16px; }
-.bw-title { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; font-size: 16px; font-weight: 650; }
-.bw-num { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; background: var(--as); color: var(--a); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
-.bw-hint { margin: 0 0 14px 40px; color: var(--m); font-size: 13px; line-height: 1.45; }
-.bw-body { margin-left: 40px; display: grid; gap: 12px; }
-.bw-row label { display: block; font-size: 13px; color: var(--m); margin-bottom: 5px; }
-.bw-row input[type=text], .bw-row input[type=password], .bw-row select { width: 100% !important; max-width: 420px; box-sizing: border-box; }
-.bw-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 420px; }
-.bw-pair .bw-row input { max-width: none; }
-.bw-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.bw-seg button { min-height: 34px !important; padding: 0 14px !important; border-radius: 9px !important; border: 1px solid var(--l) !important; background: var(--c) !important; color: var(--t) !important; box-shadow: none !important; font-weight: 550; cursor: pointer; }
-.bw-seg button.on { border-color: var(--a) !important; background: var(--as) !important; color: var(--a) !important; }
-.bw-check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-.bw-check input { margin: 0; }
-.bw-err { color: var(--err); font-size: 13px; min-height: 1em; }
-.bw-band { color: var(--m); font-size: 12.5px; }
-.bw-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 30px; }
-.bw-actions .cbi-button { min-height: 40px; padding: 0 22px; border-radius: 10px; }
-@media (max-width: 600px) { .bw-hint, .bw-body { margin-left: 0; } .bw-pair { grid-template-columns: 1fr; } }
+.bw-wrap { max-width: 640px; }
+.bw-steps { display: flex; gap: 6px; margin: 0 0 22px; }
+.bw-steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--l); transition: background .3s; }
+.bw-steps i.on { background: var(--a); }
+.bw-stepname { color: var(--m); font-size: 13px; margin: 0 0 4px; font-weight: 550; letter-spacing: .02em; }
+.bw-hero { text-align: center; padding: 34px 24px 28px; }
+.bw-hero .bw-logo { width: 72px; height: 72px; border-radius: 22px; margin: 0 auto 18px; background: linear-gradient(135deg, var(--a), #6aa1ff); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px color-mix(in srgb, var(--a) 35%, transparent); }
+.bw-hero .bw-logo .bk-ico { width: 38px; height: 38px; stroke-width: 2; }
+.bw-hero h2 { font-size: 26px; margin: 0 0 8px; border: 0; padding: 0; }
+.bw-hero p { color: var(--m); margin: 0 auto 24px; max-width: 480px; line-height: 1.55; font-size: 15px; }
+.bw-hero { display: block; }
+.bw-hero .bk-btn { min-width: 260px; }
+.bw-body { display: grid; gap: 16px; }
+.bw-summary { background: var(--chip); border-radius: 14px; padding: 16px 18px; }
+.bw-summary .bk-kv > div:nth-child(even) { font-weight: 600; font-family: var(--b-mono, ui-monospace, Menlo, monospace); }
 `;
-
-function bandOf(radio) {
-	const b = radio.band, ch = +(radio.channel || 0);
-	if (b == '6g') return '6 ГГц';
-	if (b == '5g' || ch > 14) return '5 ГГц';
-	if (b == '2g' || (ch > 0 && ch <= 14)) return '2,4 ГГц';
-	return null;
-}
-
-function field(label, input, hint) {
-	return E('div', { 'class': 'bw-row' }, [ E('label', {}, [ label ]), input, hint ? E('div', { 'class': 'bw-band' }, [ hint ]) : '' ]);
-}
-
-function step(num, title, hint, body) {
-	return E('section', { 'class': 'bw-card' }, [
-		E('div', { 'class': 'bw-title' }, [ E('span', { 'class': 'bw-num' }, [ String(num) ]), title ]),
-		E('p', { 'class': 'bw-hint' }, [ hint ]),
-		E('div', { 'class': 'bw-body' }, body)
-	]);
-}
-
-function segmented(options, value, onChange) {
-	const box = E('div', { 'class': 'bw-seg' });
-	options.forEach(([ v, text ]) => {
-		const b = E('button', { 'type': 'button', 'class': v == value ? 'on' : '' }, [ text ]);
-		b.addEventListener('click', () => {
-			box.querySelectorAll('button').forEach(x => x.classList.remove('on'));
-			b.classList.add('on');
-			onChange(v);
-		});
-		box.appendChild(b);
-	});
-	onChange(value);
-	return box;
-}
-
-function input(type, value, placeholder) {
-	return E('input', { 'type': type, 'class': 'cbi-input-' + (type == 'password' ? 'password' : 'text'), 'value': value || '', 'placeholder': placeholder || '', 'autocomplete': 'off' });
-}
 
 return view.extend({
 	load() {
-		return Promise.all([ uci.load('network'), uci.load('wireless'), uci.load('system'), uci.load('luci') ]);
+		return Promise.all([ uci.load('network'), uci.load('wireless'), uci.load('system'), uci.load('luci'), L.resolveDefault(callBoard(), {}) ]);
 	},
 
-	/* Первая точка доступа на каждом радиомодуле; 2,4 ГГц первым */
-	radios() {
-		const order = { '2,4 ГГц': 0, '5 ГГц': 1, '6 ГГц': 2 };
-		return uci.sections('wireless', 'wifi-device').map(dev => ({
-			name: dev['.name'],
-			band: bandOf(dev) || dev['.name'],
-			iface: uci.sections('wireless', 'wifi-iface').find(i => i.device == dev['.name'] && (!i.mode || i.mode == 'ap'))
-		})).sort((a, b) => (order[a.band] ?? 9) - (order[b.band] ?? 9));
+	render(data) {
+		this.board = data[4] || {};
+		this.st = this.initialState();
+		this.root = E('div', { 'class': 'bk bw-wrap' }, [ bk.style(), E('style', {}, [ CSS ]) ]);
+		this.stage = E('div');
+		this.root.appendChild(this.stage);
+		this.go(-1);
+		return this.root;
 	},
 
-	render() {
-		const f = this.f = {};
-		const radios = this.radios();
-		const wan = uci.get('network', 'wan') ? 'wan' : null;
+	initialState() {
+		const wan = bk.wanSection();
+		const r = bk.radios();
+		const first = r.find(x => x.iface)?.iface || {};
+		const ssids = r.map(x => x.iface?.ssid).filter(s => s);
 		const sys = uci.sections('system', 'system')[0] || {};
-
-		/* 1. Пароль */
-		f.pass = input('password', '', 'не меньше 6 символов');
-		f.pass2 = input('password', '', 'ещё раз');
-
-		/* 2. Интернет */
-		const proto = wan ? (uci.get('network', wan, 'proto') || 'dhcp') : 'dhcp';
-		f.pppUser = input('text', uci.get('network', wan, 'username'), 'логин из договора');
-		f.pppPass = input('password', uci.get('network', wan, 'password'), 'пароль из договора');
-		f.ip = input('text', uci.get('network', wan, 'ipaddr'), '192.168.0.10');
-		f.mask = input('text', uci.get('network', wan, 'netmask') || '255.255.255.0');
-		f.gw = input('text', uci.get('network', wan, 'gateway'), '192.168.0.1');
-		f.dns = input('text', [].concat(uci.get('network', wan, 'dns') || []).join(' '), '77.88.8.8 8.8.8.8');
-		const pppBox = E('div', { 'class': 'bw-pair' }, [ field('Логин', f.pppUser), field('Пароль', f.pppPass) ]);
-		const staticBox = E('div', { 'style': 'display:grid;gap:12px' }, [
-			E('div', { 'class': 'bw-pair' }, [ field('IP-адрес', f.ip), field('Маска', f.mask) ]),
-			E('div', { 'class': 'bw-pair' }, [ field('Шлюз', f.gw), field('DNS-серверы', f.dns) ])
-		]);
-		const protoSeg = segmented([ [ 'dhcp', 'Автоматически' ], [ 'pppoe', 'Логин и пароль (PPPoE)' ], [ 'static', 'Вручную' ] ],
-			[ 'dhcp', 'pppoe', 'static' ].includes(proto) ? proto : 'dhcp', v => {
-				f.proto = v;
-				pppBox.style.display = v == 'pppoe' ? '' : 'none';
-				staticBox.style.display = v == 'static' ? '' : 'none';
-			});
-
-		/* 3. Wi-Fi */
-		const first = radios.find(r => r.iface) || {};
-		const ssids = radios.map(r => r.iface?.ssid).filter(s => s);
-		const differ = new Set(ssids).size > 1;
-		f.ssid = input('text', first.iface?.ssid || 'MyWiFi', 'например, Дом');
-		f.key = input('text', first.iface?.key || '', 'не меньше 8 символов');
-		const r5 = radios.find(r => r.band == '5 ГГц');
-		f.ssid5 = input('text', r5?.iface?.ssid && differ ? r5.iface.ssid : '', 'например, Дом-5G');
-		f.split = E('input', { 'type': 'checkbox', 'checked': differ ? '' : null });
-		const box5 = field('Имя сети 5 ГГц', f.ssid5, 'Быстрая сеть рядом с роутером. Сеть 2,4 ГГц будет называться как указано выше.');
-		const syncSplit = () => {
-			box5.style.display = f.split.checked ? '' : 'none';
-			if (f.split.checked && !f.ssid5.value) f.ssid5.value = (f.ssid.value || 'MyWiFi') + '-5G';
-		};
-		f.split.addEventListener('change', syncSplit);
-
-		const wifiBody = radios.length ? [
-			E('div', { 'class': 'bw-pair' }, [ field('Имя сети', f.ssid), field('Пароль Wi-Fi', f.key) ]),
-			E('div', { 'class': 'bw-band' }, [ 'Будут работать: ' + radios.map(r => 'Wi-Fi ' + r.band).join(' и ') + '. Телефоны сами выберут лучший диапазон.' ]),
-			r5 && radios.length > 1 ? E('label', { 'class': 'bw-check' }, [ f.split, 'Сделать отдельную сеть для 5 ГГц' ]) : '',
-			r5 && radios.length > 1 ? box5 : ''
-		] : [ E('div', { 'class': 'bw-band' }, [ 'Wi-Fi на этом роутере не найден.' ]) ];
-
-		/* 4. Часовой пояс */
-		const curZone = sys.zonename;
-		let tz = ZONES.find(z => z[0] == curZone);
-		if (!tz || curZone == 'UTC') {
-			let browser = null;
-			try { browser = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+		let zone = bk.ZONES.find(z => z[0] == sys.zonename && z[0] != 'UTC');
+		if (!zone) {
+			let br = null;
+			try { br = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
 			const off = -new Date().getTimezoneOffset() / 60;
-			tz = ZONES.find(z => z[0] == browser) || ZONES.find(z => z[3] == off) || ZONES[1];
+			zone = bk.ZONES.find(z => z[0] == br) || bk.ZONES.find(z => z[3] == off) || bk.ZONES[1];
 		}
-		f.zone = E('select', { 'class': 'cbi-input-select' }, ZONES.map(z => E('option', { 'value': z[0], 'selected': z == tz ? '' : null }, [ z[2] ])));
-
-		this.err = E('div', { 'class': 'bw-err' });
-
-		const node = E('div', { 'class': 'bw' }, [
-			E('style', {}, [ CSS ]),
-			E('div', { 'class': 'bw-head' }, [
-				E('h2', {}, [ 'Мастер настройки' ]),
-				E('p', {}, [ 'Четыре шага, и роутер готов. Всё можно поменять позже здесь же: Система → Мастер настройки.' ])
-			]),
-			step(1, 'Пароль для входа в роутер', 'Им вы будете входить на эту страницу. Оставьте поля пустыми, чтобы не менять текущий пароль.',
-				[ E('div', { 'class': 'bw-pair' }, [ field('Новый пароль', f.pass), field('Повторите пароль', f.pass2) ]) ]),
-			step(2, 'Подключение к интернету', 'Как подключает ваш провайдер. Если в договоре нет логина и пароля, выбирайте «Автоматически».',
-				wan ? [ protoSeg, pppBox, staticBox ] : [ E('div', { 'class': 'bw-band' }, [ 'Порт интернета (wan) не найден — этот шаг пропущен.' ]) ]),
-			step(3, 'Wi-Fi', 'Одно имя и пароль для всей домашней сети.', wifiBody),
-			step(4, 'Часовой пояс', 'Чтобы время в журнале и расписаниях совпадало с вашим.', [ field('Город', f.zone) ]),
-			this.err,
-			E('div', { 'class': 'bw-actions' }, [
-				E('button', { 'class': 'cbi-button', 'click': ui.createHandlerFn(this, 'skip') }, [ 'Пропустить' ]),
-				E('button', { 'class': 'cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, 'finish', radios, wan) }, [ 'Сохранить и применить' ])
-			])
-		]);
-		syncSplit();
-		return node;
+		const enc = first.encryption || 'psk2';
+		return {
+			pass: '', noPass: !!window.bobrNoPass,
+			zone: zone[0],
+			wan: wan,
+			proto: [ 'dhcp', 'pppoe', 'static' ].includes(uci.get('network', wan, 'proto')) ? uci.get('network', wan, 'proto') : 'dhcp',
+			pppUser: uci.get('network', wan, 'username') || '', pppPass: uci.get('network', wan, 'password') || '',
+			ip: uci.get('network', wan, 'ipaddr') || '', mask: uci.get('network', wan, 'netmask') || '255.255.255.0',
+			gw: uci.get('network', wan, 'gateway') || '', dns: [].concat(uci.get('network', wan, 'dns') || []).join(' '),
+			ssid: first.ssid || ('Bobr-' + Math.random().toString(16).slice(2, 6).toUpperCase()),
+			key: first.key || '',
+			split: new Set(ssids).size > 1,
+			ssid5: r.find(x => x.band == '5 ГГц')?.iface?.ssid || '',
+			enc: bk.SECURITY.some(s => s[0] == enc) ? enc : 'psk2',
+			radios: r,
+			online: null
+		};
 	},
 
-	check(radios, wan) {
-		const f = this.f, bad = [];
-		if (f.pass.value || f.pass2.value) {
-			if (f.pass.value.length < 6) bad.push('Пароль роутера: не меньше 6 символов.');
-			else if (f.pass.value != f.pass2.value) bad.push('Пароли роутера не совпадают.');
-		}
-		if (wan && f.proto == 'pppoe' && !f.pppUser.value.trim()) bad.push('Укажите логин провайдера.');
-		if (wan && f.proto == 'static') {
-			const ip4 = /^(\d{1,3}\.){3}\d{1,3}$/;
-			if (!ip4.test(f.ip.value.trim())) bad.push('IP-адрес указан неверно.');
-			if (!ip4.test(f.mask.value.trim())) bad.push('Маска указана неверно.');
-			if (!ip4.test(f.gw.value.trim())) bad.push('Шлюз указан неверно.');
-		}
-		if (radios.length) {
-			const len = s => new TextEncoder().encode(s).length;
-			if (!f.ssid.value.trim() || len(f.ssid.value.trim()) > 32) bad.push('Имя сети: от 1 до 32 байт (русская буква — 2 байта).');
-			if (f.split.checked && (!f.ssid5.value.trim() || len(f.ssid5.value.trim()) > 32)) bad.push('Имя сети 5 ГГц: от 1 до 32 байт.');
-			if (f.key.value.length < 8 || f.key.value.length > 63) bad.push('Пароль Wi-Fi: от 8 до 63 символов.');
-		}
-		return bad;
+	/* ---------- Каркас шага ---------- */
+	go(n) {
+		this.step = n;
+		this.stage.innerHTML = '';
+		if (this.poller) { clearInterval(this.poller); this.poller = null; }
+		const build = [ this.sPassword, this.sZone, this.sInternet, this.sCheck, this.sWifi, this.sDone ][n];
+		if (n < 0) return this.stage.appendChild(this.sWelcome());
+
+		this.err = E('p', { 'class': 'bk-err' });
+		const frame = E('div', {}, [
+			E('div', { 'class': 'bw-steps' }, STEPS.map((s, i) => E('i', { 'class': i <= n ? 'on' : '' }))),
+			E('p', { 'class': 'bw-stepname' }, [ 'Шаг ' + (n + 1) + ' из ' + STEPS.length + ' · ' + STEPS[n] ])
+		]);
+		frame.appendChild(build.call(this));
+		this.stage.appendChild(frame);
+		window.scrollTo(0, 0);
+	},
+
+	nav(onNext, nextLabel, opts) {
+		opts = opts || {};
+		const next = E('button', { 'class': 'bk-btn primary', 'type': 'button' }, [ nextLabel || 'Далее' ]);
+		next.addEventListener('click', ui.createHandlerFn(this, () => {
+			this.err.textContent = '';
+			return Promise.resolve(onNext()).catch(e => { this.err.textContent = e.message || String(e); });
+		}));
+		const back = opts.noBack ? '' : E('button', { 'class': 'bk-btn link', 'type': 'button', 'click': () => this.go(this.step - 1) }, [ '← Назад' ]);
+		this.nextBtn = next;
+		return E('div', {}, [ this.err, E('div', { 'class': 'bk-actions' }, [ back, E('div', { 'class': 'bk-right' }, [ opts.extra || '', next ]) ]) ]);
+	},
+
+	/* ---------- 0. Приветствие ---------- */
+	sWelcome() {
+		const model = this.board.model || 'роутер';
+		const start = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': () => this.go(0) }, [ 'Начать быструю настройку' ]);
+		const skip = E('button', { 'class': 'bk-btn link', 'type': 'button', 'click': ui.createHandlerFn(this, 'skip') }, [ 'Настрою сам, в обычном интерфейсе' ]);
+		return E('div', { 'class': 'bk-card bw-hero' }, [
+			E('div', { 'class': 'bw-logo' }, [ bk.ico('wifi') ]),
+			E('h2', {}, [ 'Добро пожаловать' ]),
+			E('p', {}, [ 'Настроим ' + model + ' за пару минут: пароль, интернет и Wi-Fi. Ничего технического — только то, что нужно для работы.' ]),
+			start, E('div', { 'style': 'margin-top:10px' }, [ skip ])
+		]);
+	},
+
+	skip() {
+		this.markDone();
+		return bk.applyNow().then(() => { location.href = L.url('admin/status/dashboard'); });
 	},
 
 	markDone() {
@@ -2331,44 +2384,181 @@ return view.extend({
 		uci.set('luci', 'bobr', 'wizard', '1');
 	},
 
-	/* После применения LuCI перезагружает текущий адрес — подменяем его на Панель */
-	applyAndGo() {
-		return uci.save().then(() => {
-			history.replaceState(null, '', L.url('admin/status/dashboard'));
-			return ui.changes.apply(false);
-		});
-	},
-
-	skip() {
-		this.markDone();
-		return this.applyAndGo();
-	},
-
-	finish(radios, wan) {
-		const f = this.f;
-		const bad = this.check(radios, wan);
-		this.err.textContent = bad.join(' ');
-		if (bad.length) return;
-
-		/* Интернет */
-		if (wan) {
-			uci.set('network', wan, 'proto', f.proto);
-			[ 'username', 'password', 'ipaddr', 'netmask', 'gateway', 'dns' ].forEach(o => uci.unset('network', wan, o));
-			if (f.proto == 'pppoe') {
-				uci.set('network', wan, 'username', f.pppUser.value.trim());
-				uci.set('network', wan, 'password', f.pppPass.value);
-			}
-			else if (f.proto == 'static') {
-				uci.set('network', wan, 'ipaddr', f.ip.value.trim());
-				uci.set('network', wan, 'netmask', f.mask.value.trim());
-				uci.set('network', wan, 'gateway', f.gw.value.trim());
-				const dns = f.dns.value.trim().split(/[\s,;]+/).filter(x => x);
-				if (dns.length) uci.set('network', wan, 'dns', dns);
-			}
+	/* ---------- 1. Пароль ---------- */
+	sPassword() {
+		const st = this.st;
+		const p1 = bk.password(st.pass, 'не меньше 8 символов', true), p2 = bk.password(st.pass, 'ещё раз');
+		const keep = st.noPass ? null : bk.check('Оставить текущий пароль', !st.pass);
+		const box = E('div', { 'class': 'bk-grid' }, [ bk.field('Пароль', p1), bk.field('Повторите пароль', p2) ]);
+		if (keep) {
+			const sync = () => { box.style.display = keep.box.checked ? 'none' : ''; };
+			keep.box.addEventListener('change', sync); sync();
 		}
+		return bk.card('lock', 'Пароль администратора', 'Им вы будете входить в настройки роутера. Это не пароль от Wi-Fi.', [
+			st.noPass ? bk.status('err', 'Сейчас пароля нет', 'Любой, кто подключится к вашей сети, может открыть настройки.') : '',
+			keep || '', box,
+			this.nav(() => {
+				if (keep && keep.box.checked) { st.pass = ''; return this.go(1); }
+				const v = p1.input.value;
+				if (v.length < 8) throw new Error('Пароль должен быть не короче 8 символов.');
+				if (v != p2.input.value) throw new Error('Пароли не совпадают.');
+				st.pass = v;
+				this.go(1);
+			}, 'Далее', { noBack: false })
+		]);
+	},
 
-		/* Wi-Fi: включаем все радиомодули, одна точка доступа на каждом */
-		radios.forEach(r => {
+	/* ---------- 2. Часовой пояс ---------- */
+	sZone() {
+		const sel = bk.select(bk.ZONES.map(z => [ z[0], z[2] + (z[0] == 'UTC' ? ' (UTC)' : ' (UTC+' + z[3] + ')') ]), this.st.zone);
+		return bk.card('clock', 'Часовой пояс', 'Чтобы время в журнале и расписаниях совпадало с вашим. Определили по вашему устройству.', [
+			bk.field('Город', sel),
+			this.nav(() => { this.st.zone = sel.value; this.go(2); })
+		]);
+	},
+
+	/* ---------- 3. Интернет ---------- */
+	sInternet() {
+		const st = this.st;
+		if (!st.wan)
+			return bk.card('globe', 'Подключение к интернету', '', [ bk.status('err', 'Порт «Интернет» не найден', 'Этот шаг пропускаем.'), this.nav(() => this.go(4)) ]);
+
+		const cable = E('div', {}, [ bk.status('wait', 'Проверяем кабель провайдера…') ]);
+		const paintCable = () => bk.wanCable().then(c => {
+			cable.innerHTML = '';
+			cable.appendChild(c.carrier === false
+				? bk.status('err', 'Кабель провайдера не подключён', 'Вставьте кабель из подъезда или от оптического терминала в порт «Интернет» (WAN).')
+				: bk.status('ok', 'Кабель провайдера подключён', c.speed ? 'Скорость порта: ' + c.speed.replace(/F$/, '').replace(/H$/, ' (полудуплекс)') + ' Мбит/с' : ''));
+		});
+		paintCable();
+		this.poller = setInterval(paintCable, 3000);
+
+		const f = {
+			user: bk.input(st.pppUser, 'логин из договора'), pass: bk.password(st.pppPass, 'пароль из договора'),
+			ip: bk.input(st.ip, '10.0.0.10'), mask: bk.input(st.mask), gw: bk.input(st.gw, '10.0.0.1'), dns: bk.input(st.dns, '77.88.8.8 8.8.8.8')
+		};
+		const ppp = E('div', { 'class': 'bk-grid' }, [ bk.field('Логин', f.user), bk.field('Пароль', f.pass) ]);
+		const stat = E('div', { 'class': 'bk-grid' }, [ bk.field('IP-адрес', f.ip), bk.field('Маска', f.mask), bk.field('Шлюз', f.gw), bk.field('DNS-серверы', f.dns, 'Через пробел, можно пусто') ]);
+		const opts = bk.options([
+			[ 'dhcp', 'Автоматически', 'Просто кабель, без логина. Подходит большинству' ],
+			[ 'pppoe', 'Логин и пароль', 'PPPoE: логин и пароль указаны в договоре' ],
+			[ 'static', 'Вручную', 'Провайдер выдал IP-адрес, маску и шлюз' ]
+		], st.proto, v => {
+			ppp.style.display = v == 'pppoe' ? '' : 'none';
+			stat.style.display = v == 'static' ? '' : 'none';
+		});
+
+		return bk.card('globe', 'Подключение к интернету', 'Как вас подключает провайдер? Если не знаете — выбирайте «Автоматически».', [
+			cable, opts, ppp, stat,
+			this.nav(() => {
+				const ip4 = /^(\d{1,3}\.){3}\d{1,3}$/;
+				st.proto = opts.value;
+				st.pppUser = f.user.value.trim(); st.pppPass = f.pass.input.value;
+				st.ip = f.ip.value.trim(); st.mask = f.mask.value.trim(); st.gw = f.gw.value.trim(); st.dns = f.dns.value.trim();
+				if (st.proto == 'pppoe' && !st.pppUser) throw new Error('Укажите логин из договора.');
+				if (st.proto == 'static' && !(ip4.test(st.ip) && ip4.test(st.mask) && ip4.test(st.gw))) throw new Error('Проверьте IP-адрес, маску и шлюз — нужны четыре числа через точку.');
+				this.go(3);
+			}, 'Подключиться')
+		]);
+	},
+
+	writeInternet() {
+		const st = this.st, w = st.wan;
+		uci.set('network', w, 'proto', st.proto);
+		[ 'username', 'password', 'ipaddr', 'netmask', 'gateway', 'dns' ].forEach(o => uci.unset('network', w, o));
+		if (st.proto == 'pppoe') {
+			uci.set('network', w, 'username', st.pppUser);
+			uci.set('network', w, 'password', st.pppPass);
+		}
+		else if (st.proto == 'static') {
+			uci.set('network', w, 'ipaddr', st.ip);
+			uci.set('network', w, 'netmask', st.mask);
+			uci.set('network', w, 'gateway', st.gw);
+			const dns = st.dns.split(/[\s,;]+/).filter(x => x);
+			if (dns.length) uci.set('network', w, 'dns', dns);
+		}
+		const z = bk.ZONES.find(x => x[0] == st.zone), sys = uci.sections('system', 'system')[0];
+		if (z && sys) {
+			uci.set('system', sys['.name'], 'zonename', z[0]);
+			uci.set('system', sys['.name'], 'timezone', z[1]);
+		}
+	},
+
+	/* ---------- 4. Проверка связи ---------- */
+	sCheck() {
+		const st = this.st;
+		const box = E('div', { 'class': 'bw-body' });
+		const line = (kind, t, s) => { box.appendChild(bk.status(kind, t, s)); return box.lastChild; };
+		const card = bk.card('spark', 'Проверяем подключение', 'Применяем настройки и пробуем выйти в интернет. Обычно это занимает до минуты.', [ box, this.nav(() => this.go(4)) ]);
+		this.nextBtn.disabled = true;
+
+		const run = () => {
+			box.innerHTML = '';
+			const a = line('wait', 'Применяем настройки интернета…');
+			return Promise.resolve(st.wan ? (this.writeInternet(), bk.applySafe(null)) : null).then(() => {
+				a.replaceWith(bk.status('ok', 'Настройки применены'));
+				const b = line('wait', 'Ждём ответа от провайдера…');
+				return bk.waitFor(() => bk.wanStatus().then(s => s.up && (s['ipv4-address'] || []).length), 45).then(up => {
+					return bk.wanStatus().then(s => {
+						const ip = (s['ipv4-address'] || [])[0]?.address;
+						b.replaceWith(up ? bk.status('ok', 'Провайдер выдал адрес', ip) : bk.status('err', 'Провайдер не отвечает',
+							st.proto == 'pppoe' ? 'Проверьте логин и пароль из договора и кабель.' : 'Проверьте кабель или выберите другой способ подключения. Иногда провайдеру нужен звонок, чтобы привязать новый роутер.'));
+						if (!up) return false;
+						const c = line('wait', 'Проверяем доступ в интернет…');
+						return bk.waitFor(() => bk.ping('ya.ru'), 20).then(ok => {
+							c.replaceWith(ok ? bk.status('ok', 'Интернет работает') : bk.status('err', 'Адрес получен, но сайты не открываются', 'Возможно, провайдер ещё не открыл доступ. Можно продолжить и проверить позже.'));
+							return ok;
+						});
+					});
+				});
+			}).then(ok => {
+				st.online = ok;
+				this.nextBtn.disabled = false;
+				this.nextBtn.textContent = ok ? 'Далее' : 'Продолжить без интернета';
+				if (!ok) {
+					const again = E('button', { 'class': 'bk-btn', 'type': 'button' }, [ 'Проверить ещё раз' ]);
+					again.addEventListener('click', ui.createHandlerFn(this, () => { again.remove(); return run(); }));
+					box.appendChild(E('div', {}, [ again ]));
+				}
+			}).catch(e => { this.nextBtn.disabled = false; line('err', 'Не получилось применить настройки', e.message); });
+		};
+		setTimeout(run, 50);
+		return card;
+	},
+
+	/* ---------- 5. Wi-Fi ---------- */
+	sWifi() {
+		const st = this.st, r = st.radios;
+		if (!r.length)
+			return bk.card('wifi', 'Wi-Fi', '', [ bk.status('err', 'Wi-Fi на этом роутере не найден'), this.nav(() => this.go(5)) ]);
+
+		const ssid = bk.input(st.ssid), key = bk.password(st.key, 'не меньше 8 символов', true);
+		const has5 = r.some(x => x.band == '5 ГГц') && r.length > 1;
+		const split = bk.check('Сделать отдельную сеть для 5 ГГц', st.split);
+		const ssid5 = bk.input(st.ssid5 || (st.ssid + '-5G'));
+		const box5 = bk.field('Имя сети 5 ГГц', ssid5, 'Быстрая сеть рядом с роутером. Сеть 2,4 ГГц бьёт дальше и подходит умным устройствам.');
+		const sync = () => { box5.style.display = split.box.checked ? '' : 'none'; };
+		split.box.addEventListener('change', sync); sync();
+		const sec = bk.options(bk.SECURITY.slice(0, 2), st.enc == 'sae' ? 'sae-mixed' : st.enc);
+
+		return bk.card('wifi', 'Домашняя сеть Wi-Fi', 'Одно имя и пароль для ' + r.map(x => x.band).join(' и ') + ' — телефоны сами выберут лучший диапазон.', [
+			E('div', { 'class': 'bk-grid' }, [ bk.field('Имя сети', ssid), bk.field('Пароль Wi-Fi', key) ]),
+			has5 ? split : '', has5 ? box5 : '',
+			bk.field('Защита', sec),
+			this.nav(() => {
+				const n = ssid.value.trim(), k = key.input.value;
+				if (!n || bk.ssidLen(n) > 32) throw new Error('Имя сети: от 1 до 32 байт (русская буква — 2 байта).');
+				if (k.length < 8 || k.length > 63) throw new Error('Пароль Wi-Fi: от 8 до 63 символов.');
+				if (has5 && split.box.checked && (!ssid5.value.trim() || bk.ssidLen(ssid5.value.trim()) > 32)) throw new Error('Имя сети 5 ГГц: от 1 до 32 байт.');
+				Object.assign(st, { ssid: n, key: k, split: has5 && split.box.checked, ssid5: ssid5.value.trim(), enc: sec.value });
+				this.go(5);
+			})
+		]);
+	},
+
+	writeWifi() {
+		const st = this.st;
+		st.radios.forEach(r => {
 			let sid = r.iface?.['.name'];
 			if (!sid) {
 				sid = uci.add('wireless', 'wifi-iface');
@@ -2376,38 +2566,945 @@ return view.extend({
 				uci.set('wireless', sid, 'network', 'lan');
 				uci.set('wireless', sid, 'mode', 'ap');
 			}
-			const name = (f.split.checked && r.band == '5 ГГц') ? f.ssid5.value.trim() : f.ssid.value.trim();
 			uci.set('wireless', r.name, 'disabled', null);
 			uci.set('wireless', r.name, 'country', 'RU');
 			uci.set('wireless', sid, 'disabled', null);
-			uci.set('wireless', sid, 'ssid', name);
-			uci.set('wireless', sid, 'encryption', 'psk2');
-			uci.set('wireless', sid, 'key', f.key.value);
+			uci.set('wireless', sid, 'ssid', st.split && r.band == '5 ГГц' ? st.ssid5 : st.ssid);
+			uci.set('wireless', sid, 'encryption', st.enc);
+			uci.set('wireless', sid, 'key', st.key);
+		});
+	},
+
+	/* ---------- 6. Итог ---------- */
+	sDone() {
+		const st = this.st;
+		const rows = [
+			[ 'Адрес настроек', location.host ],
+			[ 'Логин', 'root' ],
+			[ 'Пароль настроек', st.pass ? st.pass : 'без изменений' ],
+			[ st.split ? 'Wi-Fi 2,4 ГГц' : 'Имя сети Wi-Fi', st.ssid ],
+			st.split ? [ 'Wi-Fi 5 ГГц', st.ssid5 ] : null,
+			[ 'Пароль Wi-Fi', st.key ],
+			[ 'Интернет', st.online ? 'работает' : st.online === false ? 'не подключён' : '—' ]
+		];
+		const text = rows.filter(x => x).map(x => x[0] + ': ' + x[1]).join('\n');
+		const copy = E('button', { 'class': 'bk-btn', 'type': 'button' }, [ 'Скопировать' ]);
+		copy.addEventListener('click', () => {
+			(navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { copy.textContent = 'Скопировано ✓'; }, () => { window.prompt('Скопируйте:', text); });
 		});
 
-		/* Часовой пояс */
-		const z = ZONES.find(x => x[0] == f.zone.value);
-		const sys = uci.sections('system', 'system')[0];
-		if (z && sys) {
-			uci.set('system', sys['.name'], 'zonename', z[0]);
-			uci.set('system', sys['.name'], 'timezone', z[1]);
+		return bk.card('check', 'Почти готово', 'Сохраните эти данные — они понадобятся, чтобы подключать устройства и входить в настройки.', [
+			E('div', { 'class': 'bw-summary' }, [ bk.kv(rows) ]),
+			bk.status('info', 'Если вы подключены по Wi-Fi и имя сети или пароль поменялись,', 'связь на минуту пропадёт. Подключитесь к сети «' + st.ssid + '» заново и откройте ' + location.host + '.'),
+			this.nav(() => this.finish(), 'Применить и завершить', { extra: copy })
+		]);
+	},
+
+	finish() {
+		const st = this.st;
+		this.nextBtn.disabled = true;
+		return (st.pass ? callSetPassword('root', st.pass).then(ok => { if (!ok) throw new Error('Пароль настроек не сохранился, попробуйте ещё раз.'); }) : Promise.resolve()).then(() => {
+			return Promise.all([ uci.load('wireless'), uci.load('luci') ]);
+		}).then(() => {
+			st.radios = bk.radios();
+			this.writeWifi();
+			this.markDone();
+			return bk.applyWithDialog(() => bk.wifiHealthy(true), 'Применяем настройки').catch(() => ({ ok: false }));
+		}).then(res => {
+			if (res && res.ok === false) {
+				this.nextBtn.disabled = false;
+				throw new Error('Wi-Fi не запустился с этими настройками, роутер вернул прежние. Вернитесь на шаг Wi-Fi и попробуйте другую защиту.');
+			}
+			this.stage.innerHTML = '';
+			this.stage.appendChild(E('div', { 'class': 'bk-card bw-hero' }, [
+				E('div', { 'class': 'bw-logo' }, [ bk.ico('check') ]),
+				E('h2', {}, [ 'Роутер настроен' ]),
+				E('p', {}, [ 'Всё работает. Изменить любые настройки можно в меню слева, а запустить мастер снова — в разделе «Управление».' ]),
+				E('a', { 'class': 'bk-btn primary', 'href': L.url('admin/status/dashboard'), 'style': 'display:inline-block;text-decoration:none' }, [ 'Перейти к панели' ])
+			]));
+		}).catch(e => { this.nextBtn.disabled = false; throw e; });
+	},
+
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
+});
+BOBR_EOF
+cat > /www/luci-static/resources/view/bobr/wifi.js <<'BOBR_EOF'
+'use strict';
+'require view';
+'require uci';
+'require ui';
+'require rpc';
+'require bobr.common as bk';
+
+/* «Мои сети и Wi-Fi» в духе Keenetic: одна домашняя сеть на все диапазоны, диапазоны отдельно, гостевая сеть.
+ * Никаких radio0, wlan0 и названий чипов. Полная страница LuCI — в режиме эксперта. */
+
+const callWireless = rpc.declare({ object: 'luci-rpc', method: 'getWirelessDevices', expect: { '': {} } });
+const callAssoc = rpc.declare({ object: 'iwinfo', method: 'assoclist', params: [ 'device' ], expect: { results: [] } });
+
+const GUEST_NET = '192.168.3.1';
+
+return view.extend({
+	load() {
+		return Promise.all([ uci.load('wireless'), uci.load('network'), uci.load('dhcp'), uci.load('firewall'), L.resolveDefault(callWireless(), {}) ])
+			.then(d => {
+				const live = d[4] || {}, jobs = [];
+				Object.keys(live).forEach(radio => (live[radio].interfaces || []).forEach(i => {
+					if (i.ifname) jobs.push(L.resolveDefault(callAssoc(i.ifname), []).then(a => { i.clients = a.length; }));
+				}));
+				return Promise.all(jobs).then(() => live);
+			});
+	},
+
+	guestIfaces() {
+		return uci.sections('wireless', 'wifi-iface').filter(i => i.network == 'guest');
+	},
+
+	render(live) {
+		const radios = bk.radios();
+		this.radios = radios;
+		this.live = live;
+		if (!radios.length)
+			return bk.page('Мои сети и Wi-Fi', '', [ bk.card('wifi', 'Wi-Fi не найден', 'На этом роутере нет беспроводных модулей.', []) ]);
+
+		const ifs = radios.map(r => r.iface).filter(x => x);
+		const first = ifs[0] || {};
+		const ssids = ifs.map(i => i.ssid);
+		const split0 = new Set(ssids).size > 1;
+		const r5 = radios.find(r => r.band == '5 ГГц');
+		const f = this.f = {};
+		const has5 = !!r5 && radios.length > 1;
+
+		/* Домашняя сеть. Выключателя «весь Wi-Fi» здесь нет: диапазоны включаются ниже, по одному */
+		f.ssid = bk.input(first.ssid);
+		f.key = bk.password(first.key, 'не меньше 8 символов', true);
+		f.ssid5 = bk.input(split0 ? r5?.iface?.ssid : (first.ssid || '') + '-5G');
+		const box5 = bk.field('Имя сети 5 ГГц', f.ssid5);
+		const nameLabel = E('label', {}, [ 'Имя сети' ]);
+		f.split = bk.options([
+			[ 'one', 'Одна сеть', 'Одно имя на 2,4 и 5 ГГц — устройства сами выберут диапазон' ],
+			[ 'two', 'Две сети', 'Отдельные имена для 2,4 и 5 ГГц — выбираете сами' ]
+		], split0 ? 'two' : 'one', v => {
+			box5.style.display = v == 'two' ? '' : 'none';
+			nameLabel.textContent = v == 'two' ? 'Имя сети 2,4 ГГц' : 'Имя сети';
+			if (v == 'two' && !f.ssid5.value) f.ssid5.value = (f.ssid.value || 'MyWiFi') + '-5G';
+		});
+		f.split.box = { get checked() { return f.split.value == 'two'; } };
+		const enc = first.encryption || 'psk2';
+		f.enc = bk.options(bk.SECURITY, bk.SECURITY.some(s => s[0] == enc) ? enc : 'psk2');
+		f.hidden = bk.check('Скрыть имя сети (подключаться вручную)', first.hidden == '1');
+		const home = bk.card('wifi', 'Домашняя сеть', 'Имя и пароль вашего Wi-Fi. Пароль общий для всех диапазонов.', [
+			has5 ? bk.field('Как назвать сети', f.split) : '',
+			E('div', { 'class': 'bk-grid' }, [ E('div', { 'class': 'bk-field' }, [ nameLabel, f.ssid ]), bk.field('Пароль', f.key) ]),
+			has5 ? box5 : '',
+			bk.field('Защита', f.enc),
+			f.hidden
+		]);
+
+		/* Диапазоны */
+		f.bands = {};
+		const rows = radios.map(r => {
+			const lv = live[r.name] || {}, li = (lv.interfaces || []).find(i => i.section == r.iface?.['.name']) || {};
+			const ch = li.iwinfo?.channel || lv.iwinfo?.channel;
+			const sw = bk.switchEl(r.dev.disabled != '1');
+			const chans = [ [ 'auto', 'Автоматически' ] ].concat((bk.CHANNELS[r.band] || []).map(c => [ String(c), 'Канал ' + c + (bk.isDFS(c) ? ' — DFS, включается дольше' : [ 1, 6, 11, 36, 40, 44, 48 ].includes(c) ? ' — рекомендуется' : '') ]));
+			const chSel = bk.select(chans, r.dev.channel || 'auto');
+			const pre = (r.dev.htmode || 'HE20').replace(/\d+$/, '') || 'HE';
+			const widths = r.band == '2,4 ГГц'
+				? [ [ pre + '20', '20 МГц — стабильнее (рекомендуется)' ], [ pre + '40', '40 МГц — быстрее, если рядом мало сетей' ] ]
+				: [ [ pre + '80', '80 МГц — быстрее (рекомендуется)' ], [ pre + '40', '40 МГц' ], [ pre + '20', '20 МГц — дальше и стабильнее' ] ];
+			const wSel = bk.select(widths, widths.some(w => w[0] == r.dev.htmode) ? r.dev.htmode : widths[0][0]);
+			f.bands[r.name] = { sw: sw, ch: chSel, w: wSel, w0: wSel.value };
+			const more = E('div', { 'class': 'bk-grid', 'style': 'display:none;margin-top:12px' }, [ bk.field('Канал', chSel, r.band == '2,4 ГГц' ? 'Лучше 1, 6 или 11 — они не мешают друг другу.' : 'Лучше 36–48: их видят все устройства. DFS-каналы сначала минуту проверяют радары.'), bk.field('Ширина канала', wSel) ]);
+			const link = E('button', { 'type': 'button', 'class': 'bk-more' }, [ 'Канал и ширина' ]);
+			link.addEventListener('click', () => { more.style.display = more.style.display ? '' : 'none'; });
+			const sub = r.dev.disabled == '1' ? 'Выключен' : [ ch ? 'канал ' + ch : null, li.clients != null ? 'устройств: ' + li.clients : null ].filter(x => x).join(' · ') || 'Включён';
+			return E('div', { 'class': 'bk-row', 'style': 'flex-wrap:wrap;row-gap:0' }, [
+				E('div', { 'class': 'bk-row-main' }, [ E('b', {}, [ 'Wi-Fi ' + r.band ]), E('span', {}, [ (r.band == '2,4 ГГц' ? 'Дальше бьёт, для умных устройств · ' : 'Быстрее рядом с роутером · ') + sub ]), E('div', {}, [ link ]) ]),
+				sw, E('div', { 'style': 'flex-basis:100%' }, [ more ])
+			]);
+		});
+		const bands = bk.card('router', 'Диапазоны', 'Можно выключить диапазон, которым не пользуетесь.', rows);
+
+		/* Гостевая сеть */
+		const g = this.guestIfaces();
+		const gOn = g.length && g.some(i => i.disabled != '1');
+		f.gOn = bk.switchEl(gOn);
+		f.gSsid = bk.input(g[0]?.ssid || (first.ssid || 'Home') + '-Guest');
+		f.gKey = bk.password(g[0]?.key || '', 'пусто — без пароля');
+		const gBody = E('div', { 'class': 'bk-grid' }, [ bk.field('Имя гостевой сети', f.gSsid), bk.field('Пароль', f.gKey, 'Можно оставить пустым — сеть будет открытой.') ]);
+		const syncG = () => { gBody.style.display = f.gOn.checked ? '' : 'none'; };
+		f.gOn.addEventListener('change', syncG); syncG();
+		const guest = bk.card('guest', 'Гостевая сеть', 'Интернет для гостей. Ваши компьютеры, телефоны и сам роутер им не видны.', [ gBody ], f.gOn);
+
+		this.err = E('p', { 'class': 'bk-err' });
+		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);
+
+		return bk.page('Мои сети и Wi-Fi', 'Защита от ошибок: если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Меняете имя или пароль, сидя на Wi-Fi, — переподключитесь к сети за это время.', [
+			home, bands, guest, this.err,
+			E('div', { 'class': 'bk-actions' }, [ E('a', { 'class': 'bk-more', 'href': L.url('admin/network/wireless') }, [ 'Расширенные настройки Wi-Fi' ]), E('div', { 'class': 'bk-right' }, [ save ]) ])
+		]);
+	},
+
+	save() {
+		const f = this.f, radios = this.radios;
+		const n = f.ssid.value.trim(), k = f.key.input.value, split = f.split.box.checked && radios.length > 1, n5 = f.ssid5.value.trim();
+		const bad = [];
+		if (!n || bk.ssidLen(n) > 32) bad.push('Имя сети: от 1 до 32 байт (русская буква — 2 байта).');
+		if (split && (!n5 || bk.ssidLen(n5) > 32)) bad.push('Имя сети 5 ГГц: от 1 до 32 байт.');
+		if (k.length < 8 || k.length > 63) bad.push('Пароль Wi-Fi: от 8 до 63 символов.');
+		const gn = f.gSsid.value.trim(), gk = f.gKey.input.value;
+		if (f.gOn.checked) {
+			if (!gn || bk.ssidLen(gn) > 32) bad.push('Имя гостевой сети: от 1 до 32 байт.');
+			if (gk && (gk.length < 8 || gk.length > 63)) bad.push('Пароль гостевой сети: от 8 до 63 символов или пусто.');
+		}
+		this.err.textContent = bad.join(' ');
+		if (bad.length) return;
+
+		/* Выключить оба диапазона — только осознанно */
+		const wifiOff = radios.every(r => !f.bands[r.name].sw.checked);
+		if (wifiOff && radios.some(r => r.dev.disabled != '1') && !confirm('Выключить Wi-Fi полностью? Все устройства на Wi-Fi отключатся, вернуть его можно будет только по кабелю.'))
+			return;
+
+		radios.forEach(r => {
+			const b = f.bands[r.name];
+			let sid = r.iface?.['.name'];
+			if (!sid) {
+				sid = uci.add('wireless', 'wifi-iface');
+				uci.set('wireless', sid, 'device', r.name);
+				uci.set('wireless', sid, 'network', 'lan');
+				uci.set('wireless', sid, 'mode', 'ap');
+			}
+			uci.set('wireless', r.name, 'disabled', b.sw.checked ? null : '1');
+			uci.set('wireless', r.name, 'channel', b.ch.value);
+			/* ширину трогаем, только если она уже была задана или её поменяли — иначе оставляем драйверу */
+			if (r.dev.htmode || b.w.value != b.w0) uci.set('wireless', r.name, 'htmode', b.w.value);
+			if (!uci.get('wireless', r.name, 'country')) uci.set('wireless', r.name, 'country', 'RU');
+			/* сеть включена всегда; диапазон включает/выключает переключатель в «Диапазонах» */
+			uci.set('wireless', sid, 'disabled', null);
+			uci.set('wireless', sid, 'ssid', split && r.band == '5 ГГц' ? n5 : n);
+			uci.set('wireless', sid, 'encryption', f.enc.value);
+			uci.set('wireless', sid, 'key', k);
+			uci.set('wireless', sid, 'hidden', f.hidden.box.checked ? '1' : null);
+		});
+
+		this.saveGuest(gn, gk);
+
+		return bk.applyWithDialog(() => bk.wifiHealthy(!wifiOff), 'Применяем настройки Wi-Fi').then(res => {
+			if (res.ok) {
+				ui.addNotification(null, E('p', {}, [ 'Готово, Wi-Fi работает с новыми настройками.' ]), 'info');
+				setTimeout(() => location.reload(), 1200);
+			}
+			else {
+				this.err.textContent = 'Wi-Fi не запустился с этими настройками, поэтому роутер вернул прежние. Попробуйте другой канал или ширину — или оставьте «Автоматически».';
+				setTimeout(() => location.reload(), 6000);
+			}
+		}).catch(e => { this.err.textContent = e.message; });
+	},
+
+	/* Гостевая сеть: свой мост, адреса 192.168.3.x, своя зона файрвола только в интернет */
+	saveGuest(ssid, key) {
+		const on = this.f.gOn.checked;
+		const g = this.guestIfaces();
+		if (!on) {
+			g.forEach(i => uci.set('wireless', i['.name'], 'disabled', '1'));
+			return;
 		}
 
-		this.markDone();
+		if (!uci.get('network', 'guest')) {
+			if (!uci.sections('network', 'device').some(d => d.name == 'br-guest')) {
+				const d = uci.add('network', 'device');
+				uci.set('network', d, 'name', 'br-guest');
+				uci.set('network', d, 'type', 'bridge');
+				uci.set('network', d, 'bridge_empty', '1');
+			}
+			uci.add('network', 'interface', 'guest');
+			uci.set('network', 'guest', 'proto', 'static');
+			uci.set('network', 'guest', 'device', 'br-guest');
+			uci.set('network', 'guest', 'ipaddr', GUEST_NET);
+			uci.set('network', 'guest', 'netmask', '255.255.255.0');
+		}
+		if (!uci.get('dhcp', 'guest')) {
+			uci.add('dhcp', 'dhcp', 'guest');
+			uci.set('dhcp', 'guest', 'interface', 'guest');
+			uci.set('dhcp', 'guest', 'start', '100');
+			uci.set('dhcp', 'guest', 'limit', '150');
+			uci.set('dhcp', 'guest', 'leasetime', '2h');
+		}
+		if (!uci.sections('firewall', 'zone').some(z => z.name == 'guest')) {
+			const z = uci.add('firewall', 'zone');
+			uci.set('firewall', z, 'name', 'guest');
+			uci.set('firewall', z, 'network', [ 'guest' ]);
+			uci.set('firewall', z, 'input', 'REJECT');
+			uci.set('firewall', z, 'output', 'ACCEPT');
+			uci.set('firewall', z, 'forward', 'REJECT');
+			const fw = uci.add('firewall', 'forwarding');
+			uci.set('firewall', fw, 'src', 'guest');
+			uci.set('firewall', fw, 'dest', 'wan');
+			[ [ 'Guest-DHCP', 'udp', '67-68' ], [ 'Guest-DNS', 'tcp udp', '53' ] ].forEach(([ name, proto, port ]) => {
+				const r = uci.add('firewall', 'rule');
+				uci.set('firewall', r, 'name', name);
+				uci.set('firewall', r, 'src', 'guest');
+				uci.set('firewall', r, 'proto', proto.split(' '));
+				uci.set('firewall', r, 'dest_port', port);
+				uci.set('firewall', r, 'target', 'ACCEPT');
+			});
+		}
 
-		const pw = f.pass.value ? callSetPassword('root', f.pass.value).then(ok => {
-			if (!ok) throw new Error('Пароль роутера не сохранился.');
-		}) : Promise.resolve();
+		this.radios.forEach(r => {
+			const name = 'guest_' + r.name;
+			if (!uci.get('wireless', name)) {
+				uci.add('wireless', 'wifi-iface', name);
+				uci.set('wireless', name, 'device', r.name);
+				uci.set('wireless', name, 'mode', 'ap');
+				uci.set('wireless', name, 'network', 'guest');
+				uci.set('wireless', name, 'isolate', '1');
+			}
+			uci.set('wireless', name, 'disabled', null);
+			uci.set('wireless', name, 'ssid', ssid);
+			uci.set('wireless', name, 'encryption', key ? 'psk2' : 'none');
+			uci.set('wireless', name, 'key', key || null);
+		});
+	},
 
-		return pw.then(() => {
-			ui.addNotification(null, E('p', {}, [ 'Настройки применяются. Если вы подключены по Wi-Fi и поменяли имя сети или пароль — подключитесь к сети «' + f.ssid.value.trim() + '» заново и обновите страницу.' ]), 'info');
-			return this.applyAndGo();
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
+});
+BOBR_EOF
+cat > /www/luci-static/resources/view/bobr/internet.js <<'BOBR_EOF'
+'use strict';
+'require view';
+'require uci';
+'require ui';
+'require poll';
+'require bobr.common as bk';
+
+/* «Интернет» в духе Keenetic: состояние подключения сверху, способ подключения ниже. */
+
+return view.extend({
+	load() {
+		return uci.load('network').then(() => Promise.all([ null, bk.wanCable() ]));
+	},
+
+	render(data) {
+		const wan = bk.wanSection();
+		if (!wan)
+			return bk.page('Интернет', '', [ bk.card('globe', 'Порт «Интернет» не найден', 'Настройте подключение в расширенном режиме.', []) ]);
+
+		this.stateBox = E('div');
+		this.paint(data[1]);
+		poll.add(() => bk.wanCable().then(c => this.paint(c)), 5);
+
+		const proto = uci.get('network', wan, 'proto');
+		const known = [ 'dhcp', 'pppoe', 'static' ].includes(proto);
+		const f = this.f = {
+			user: bk.input(uci.get('network', wan, 'username'), 'логин из договора'),
+			pass: bk.password(uci.get('network', wan, 'password'), 'пароль из договора'),
+			ip: bk.input(uci.get('network', wan, 'ipaddr'), '10.0.0.10'),
+			mask: bk.input(uci.get('network', wan, 'netmask') || '255.255.255.0'),
+			gw: bk.input(uci.get('network', wan, 'gateway'), '10.0.0.1'),
+			dns: bk.input([].concat(uci.get('network', wan, 'dns') || []).join(' '), '77.88.8.8 8.8.8.8')
+		};
+		const ppp = E('div', { 'class': 'bk-grid' }, [ bk.field('Логин', f.user), bk.field('Пароль', f.pass) ]);
+		const stat = E('div', { 'class': 'bk-grid' }, [ bk.field('IP-адрес', f.ip), bk.field('Маска', f.mask), bk.field('Шлюз', f.gw), bk.field('DNS-серверы', f.dns, 'Через пробел, можно пусто') ]);
+		f.proto = bk.options([
+			[ 'dhcp', 'Автоматически', 'Просто кабель, без логина' ],
+			[ 'pppoe', 'Логин и пароль', 'PPPoE, данные из договора' ],
+			[ 'static', 'Вручную', 'IP-адрес, маска и шлюз от провайдера' ]
+		], known ? proto : 'dhcp', v => {
+			ppp.style.display = v == 'pppoe' ? '' : 'none';
+			stat.style.display = v == 'static' ? '' : 'none';
+		});
+
+		this.err = E('p', { 'class': 'bk-err' });
+		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save', wan) }, [ 'Сохранить' ]);
+
+		return bk.page('Интернет', '', [
+			bk.card('globe', 'Состояние', '', [ this.stateBox ]),
+			bk.card('cable', 'Способ подключения', known ? 'Как вас подключает провайдер.' : 'Сейчас настроено особое подключение (' + proto + ') — его лучше менять в расширенном режиме.', [ f.proto, ppp, stat ]),
+			this.err,
+			E('div', { 'class': 'bk-actions' }, [ E('a', { 'class': 'bk-more', 'href': L.url('admin/network/network') }, [ 'Расширенные настройки подключений' ]), E('div', { 'class': 'bk-right' }, [ save ]) ])
+		]);
+	},
+
+	paint(c) {
+		const st = c.st || {};
+		const ip = (st['ipv4-address'] || [])[0];
+		const gw = (st.route || []).find(r => r.target == '0.0.0.0')?.nexthop;
+		const dns = (st['dns-server'] || []).join(', ');
+		this.stateBox.innerHTML = '';
+		this.stateBox.appendChild(c.carrier === false
+			? bk.status('err', 'Кабель провайдера не подключён', 'Вставьте кабель в порт «Интернет» (WAN).')
+			: st.up && ip ? bk.status('ok', 'Подключено к интернету', 'Без перерыва ' + bk.uptime(st.uptime))
+			: bk.status('wait', 'Подключаемся…', 'Если это долго не меняется — проверьте способ подключения ниже.'));
+		if (st.up && ip)
+			this.stateBox.appendChild(E('div', { 'style': 'margin-top:14px' }, [ bk.kv([
+				[ 'IP-адрес', ip.address + '/' + ip.mask ], [ 'Шлюз провайдера', gw ], [ 'DNS-серверы', dns ],
+				[ 'Порт', c.speed ? c.speed.replace(/F$/, '').replace(/H$/, ' полудуплекс') + ' Мбит/с' : null ]
+			]) ]));
+	},
+
+	save(wan) {
+		const f = this.f, ip4 = /^(\d{1,3}\.){3}\d{1,3}$/, p = f.proto.value;
+		if (p == 'pppoe' && !f.user.value.trim()) return void (this.err.textContent = 'Укажите логин из договора.');
+		if (p == 'static' && !(ip4.test(f.ip.value.trim()) && ip4.test(f.mask.value.trim()) && ip4.test(f.gw.value.trim())))
+			return void (this.err.textContent = 'Проверьте IP-адрес, маску и шлюз.');
+		this.err.textContent = '';
+
+		uci.set('network', wan, 'proto', p);
+		[ 'username', 'password', 'ipaddr', 'netmask', 'gateway', 'dns' ].forEach(o => uci.unset('network', wan, o));
+		if (p == 'pppoe') {
+			uci.set('network', wan, 'username', f.user.value.trim());
+			uci.set('network', wan, 'password', f.pass.input.value);
+		}
+		else if (p == 'static') {
+			uci.set('network', wan, 'ipaddr', f.ip.value.trim());
+			uci.set('network', wan, 'netmask', f.mask.value.trim());
+			uci.set('network', wan, 'gateway', f.gw.value.trim());
+			const dns = f.dns.value.trim().split(/[\s,;]+/).filter(x => x);
+			if (dns.length) uci.set('network', wan, 'dns', dns);
+		}
+		return bk.applyWithDialog(null, 'Применяем настройки интернета').then(() => {
+			ui.addNotification(null, E('p', {}, [ 'Сохранено. Подключение перезапускается — состояние обновится через несколько секунд.' ]), 'info');
+			return uci.load('network');
 		}).catch(e => { this.err.textContent = e.message; });
 	},
 
 	handleSaveApply: null,
 	handleSave: null,
 	handleReset: null
+});
+BOBR_EOF
+cat > /www/luci-static/resources/view/bobr/devices.js <<'BOBR_EOF'
+'use strict';
+'require view';
+'require uci';
+'require ui';
+'require rpc';
+'require poll';
+'require bobr.common as bk';
+
+/* «Список устройств» в духе Keenetic: кто подключён, как и с каким адресом.
+ * Устройству можно дать понятное имя и закрепить за ним постоянный IP. */
+
+const callHints    = rpc.declare({ object: 'luci-rpc', method: 'getHostHints', expect: { '': {} } });
+const callLeases   = rpc.declare({ object: 'luci-rpc', method: 'getDHCPLeases', expect: { '': {} } });
+const callWireless = rpc.declare({ object: 'luci-rpc', method: 'getWirelessDevices', expect: { '': {} } });
+const callAssoc    = rpc.declare({ object: 'iwinfo', method: 'assoclist', params: [ 'device' ], expect: { results: [] } });
+
+const CSS = `
+.bd2 { display: grid; gap: 10px; }
+.bd2-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--l); border-radius: 14px; background: var(--c); }
+.bd2-ico { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: var(--chip); color: var(--m); display: flex; align-items: center; justify-content: center; }
+.bd2-item.on .bd2-ico { background: var(--as); color: var(--a); }
+.bd2-main { flex: 1; min-width: 0; }
+.bd2-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.bd2-meta { color: var(--m); font-size: 12.5px; margin-top: 2px; word-break: break-all; }
+.bd2-pin { font-size: 11px; font-weight: 650; color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.bd2-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
+.bd2-tabs button { min-height: 34px !important; padding: 0 14px !important; border-radius: 999px !important; border: 1px solid var(--l) !important; background: var(--c) !important; color: var(--t) !important; box-shadow: none !important; cursor: pointer; font-weight: 550; }
+.bd2-tabs button.on { background: var(--a) !important; border-color: var(--a) !important; color: #fff !important; }
+`;
+
+return view.extend({
+	load() {
+		return Promise.all([ uci.load('dhcp'), uci.load('wireless'), this.fetch() ]);
+	},
+
+	fetch() {
+		return Promise.all([ L.resolveDefault(callHints(), {}), L.resolveDefault(callLeases(), {}), L.resolveDefault(callWireless(), {}) ]).then(([ hints, leases, wl ]) => {
+			const jobs = [];
+			Object.keys(wl).forEach(radio => {
+				const band = bk.bandOf(uci.get('wireless', radio) || {}) || '';
+				(wl[radio].interfaces || []).forEach(i => {
+					if (i.ifname) jobs.push(L.resolveDefault(callAssoc(i.ifname), []).then(a => a.map(x => Object.assign(x, { band: band, guest: i.config?.network?.includes?.('guest') || i.config?.network == 'guest' }))));
+				});
+			});
+			return Promise.all(jobs).then(a => ({ hints: hints, leases: (leases.dhcp_leases || []), assoc: a.flat() }));
+		});
+	},
+
+	list(d) {
+		const by = {};
+		const add = (mac, o) => { mac = (mac || '').toUpperCase(); if (!mac) return; by[mac] = Object.assign(by[mac] || { mac: mac }, o); };
+		Object.keys(d.hints).forEach(mac => add(mac, { name: d.hints[mac].name, ip: (d.hints[mac].ipaddrs || d.hints[mac].ipv4 || [])[0] }));
+		d.leases.forEach(l => add(l.macaddr, { name: l.hostname || undefined, ip: l.ipaddr, lease: l.expires }));
+		d.assoc.forEach(a => add(a.mac, { wifi: a.band || 'Wi-Fi', signal: a.signal, guest: a.guest, online: true }));
+		uci.sections('dhcp', 'host').forEach(h => [].concat(h.mac || []).forEach(m => add(m, { host: h['.name'], pinned: h.ip, label: h.name })));
+		return Object.values(by).filter(x => x.ip || x.wifi || x.host).map(x => {
+			x.online = x.online || x.lease != null;
+			return x;
+		}).sort((a, b) => (b.online - a.online) || String(a.label || a.name || a.ip).localeCompare(String(b.label || b.name || b.ip)));
+	},
+
+	render(data) {
+		this.data = data[2];
+		this.box = E('div', { 'class': 'bd2' });
+		this.filter = 'online';
+		const tabs = E('div', { 'class': 'bd2-tabs' }, [ [ 'online', 'В сети' ], [ 'all', 'Все известные' ] ].map(([ k, t ]) => {
+			const b = E('button', { 'type': 'button', 'class': k == this.filter ? 'on' : '' }, [ t ]);
+			b.addEventListener('click', () => { this.filter = k; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x == b)); this.paint(); });
+			return b;
+		}));
+		this.paint();
+		poll.add(() => this.fetch().then(d => { this.data = d; this.paint(); }), 10);
+		return bk.page('Список устройств', 'Все, кто подключён к вашей сети. Нажмите на устройство, чтобы дать ему имя или закрепить адрес.', [ E('style', {}, [ CSS ]), tabs, this.box ]);
+	},
+
+	paint() {
+		const items = this.list(this.data).filter(x => this.filter == 'all' || x.online);
+		this.box.innerHTML = '';
+		if (!items.length)
+			return this.box.appendChild(E('div', { 'class': 'bk-card', 'style': 'text-align:center;color:var(--m)' }, [ 'Пока никого нет' ]));
+		items.forEach(x => {
+			const how = x.wifi ? (x.guest ? 'Гостевой Wi-Fi ' : 'Wi-Fi ') + (x.wifi == 'Wi-Fi' ? '' : x.wifi) : 'Кабель';
+			const row = E('div', { 'class': 'bd2-item' + (x.online ? ' on' : ''), 'style': 'cursor:pointer' }, [
+				E('span', { 'class': 'bd2-ico' }, [ bk.ico(x.wifi ? 'device' : 'laptop') ]),
+				E('div', { 'class': 'bd2-main' }, [
+					E('div', { 'class': 'bd2-name' }, [ x.label || x.name || 'Без имени', x.pinned ? E('span', { 'class': 'bd2-pin' }, [ 'постоянный IP' ]) : '' ]),
+					E('div', { 'class': 'bd2-meta' }, [ [ x.online ? how : 'не в сети', x.ip, x.signal ? x.signal + ' дБм' : null, x.mac ].filter(v => v).join(' · ') ])
+				])
+			]);
+			row.addEventListener('click', () => this.edit(x));
+			this.box.appendChild(row);
+		});
+	},
+
+	edit(x) {
+		const name = bk.input(x.label || x.name || '', 'например, Телевизор');
+		const pin = bk.check('Всегда выдавать этот IP-адрес', !!x.pinned);
+		const ip = bk.input(x.pinned || x.ip || '');
+		const ipBox = bk.field('IP-адрес', ip, 'Пригодится для проброса портов и правил. Должен быть из вашей сети, например ' + (x.ip || '192.168.1.50') + '.');
+		const sync = () => { ipBox.style.display = pin.box.checked ? '' : 'none'; };
+		pin.box.addEventListener('change', sync); sync();
+		const err = E('p', { 'class': 'bk-err' });
+
+		ui.showModal('Устройство', [
+			bk.style(),
+			E('div', { 'class': 'bk', 'style': 'margin:0' }, [
+				E('p', { 'style': 'color:var(--b-muted);margin:0 0 14px' }, [ x.mac ]),
+				E('div', { 'style': 'display:grid;gap:14px' }, [ bk.field('Имя', name, 'Латиница, цифры и дефис — так его увидят другие устройства в сети.'), pin, ipBox ]),
+				err,
+				E('div', { 'class': 'bk-actions' }, [
+					x.host ? E('button', { 'class': 'bk-btn link', 'type': 'button', 'click': ui.createHandlerFn(this, () => { uci.remove('dhcp', x.host); return this.commit(); }) }, [ 'Забыть настройки' ]) : '',
+					E('div', { 'class': 'bk-right' }, [
+						E('button', { 'class': 'bk-btn', 'type': 'button', 'click': ui.hideModal }, [ 'Отмена' ]),
+						E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, () => {
+							const n = name.value.trim().replace(/\s+/g, '-');
+							if (n && !/^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/.test(n)) return void (err.textContent = 'Имя: латинские буквы, цифры и дефис.');
+							if (pin.box.checked && !/^(\d{1,3}\.){3}\d{1,3}$/.test(ip.value.trim())) return void (err.textContent = 'Укажите IP-адрес.');
+							let sid = x.host;
+							if (!sid) { sid = uci.add('dhcp', 'host'); uci.set('dhcp', sid, 'mac', x.mac); }
+							uci.set('dhcp', sid, 'name', n || null);
+							uci.set('dhcp', sid, 'ip', pin.box.checked ? ip.value.trim() : null);
+							if (!n && !pin.box.checked) uci.remove('dhcp', sid);
+							return this.commit();
+						}) }, [ 'Сохранить' ])
+					])
+				])
+			])
+		]);
+	},
+
+	commit() {
+		return bk.applySafe(null).then(() => uci.load('dhcp')).then(() => this.fetch()).then(d => {
+			this.data = d;
+			ui.hideModal();
+			this.paint();
+		});
+	},
+
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
+});
+BOBR_EOF
+cat > /www/luci-static/resources/bobr/common.js <<'BOBR_EOF'
+'use strict';
+'require baseclass';
+'require uci';
+'require rpc';
+'require fs';
+'require request';
+'require ui';
+
+/* Тема «Бобр»: общие кусочки для простых страниц (мастер, Интернет, Wi-Fi, устройства).
+ * Один стиль, одни поля, одно «применить без перезагрузки страницы». */
+
+const callIfaceStatus = rpc.declare({ object: 'network.interface', method: 'status', params: [ 'interface' ], expect: { '': {} } });
+const callDevStatus   = rpc.declare({ object: 'network.device', method: 'status', params: [ 'name' ], expect: { '': {} } });
+const callWifiStatus  = rpc.declare({ object: 'network.wireless', method: 'status', expect: { '': {} } });
+
+const ZONES = [
+	[ 'Europe/Kaliningrad', 'EET-2', 'Калининград', 2 ],
+	[ 'Europe/Moscow', 'MSK-3', 'Москва, Санкт-Петербург', 3 ],
+	[ 'Europe/Samara', '<+04>-4', 'Самара, Ижевск', 4 ],
+	[ 'Asia/Yekaterinburg', '<+05>-5', 'Екатеринбург, Челябинск, Пермь', 5 ],
+	[ 'Asia/Omsk', '<+06>-6', 'Омск', 6 ],
+	[ 'Asia/Barnaul', '<+07>-7', 'Барнаул', 7 ],
+	[ 'Asia/Novosibirsk', '<+07>-7', 'Новосибирск, Томск', 7 ],
+	[ 'Asia/Krasnoyarsk', '<+07>-7', 'Красноярск, Кемерово', 7 ],
+	[ 'Asia/Irkutsk', '<+08>-8', 'Иркутск, Улан-Удэ', 8 ],
+	[ 'Asia/Yakutsk', '<+09>-9', 'Якутск, Чита', 9 ],
+	[ 'Asia/Vladivostok', '<+10>-10', 'Владивосток, Хабаровск', 10 ],
+	[ 'Asia/Magadan', '<+11>-11', 'Магадан, Сахалин', 11 ],
+	[ 'Asia/Kamchatka', '<+12>-12', 'Камчатка, Чукотка', 12 ],
+	[ 'UTC', 'UTC', 'Всемирное время', 0 ]
+];
+
+const CHANNELS = {
+	'2,4 ГГц': [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 ],
+	'5 ГГц': [ 36, 40, 44, 48, 52, 56, 60, 64, 132, 136, 140, 144, 149, 153, 157, 161, 165 ]
+};
+
+/* Каналы 52–144 — DFS: роутер сначала минуту слушает радары и может сам сменить канал */
+const DFS = c => c >= 52 && c <= 144;
+
+const PATHS = {
+	check: 'M5 12.5l4.5 4.5L19 7.5',
+	cross: 'M6 6l12 12M18 6L6 18',
+	cable: 'M7 4v4M17 4v4M5 8h14v4a7 7 0 0 1-14 0zM12 19v2',
+	globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
+	wifi: 'M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0M12 20h.01',
+	lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+	clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+	guest: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 20a6 6 0 0 0-3-5.2',
+	eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+	router: 'M4 14h16v5H4zM8 16.5h.01M12 16.5h.01M7 14l2-7M17 14l-2-7',
+	device: 'M7 3h10v18H7zM11 18h2',
+	laptop: 'M5 5h14v10H5zM3 19h18',
+	spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18'
+};
+
+const CSS = `
+.bk { --c: var(--b-card, #fff); --l: var(--b-line, #e3e7ee); --ls: var(--b-line-soft, #eef1f5); --t: var(--b-text, #1b2333);
+	--m: var(--b-muted, #6b7486); --a: var(--b-accent, #2a6df4); --as: var(--b-accent-soft, rgba(42,109,244,.1));
+	--ok: var(--b-ok, #12a150); --err: var(--b-err, #e5484d); --warn: var(--b-warn, #e5a50a); --chip: var(--b-chip, #e9edf3);
+	color: var(--t); max-width: 860px; margin: 0 auto 40px; }
+.bk-h1 { font-size: 26px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 6px; border: 0; padding: 0; }
+.bk-lead { color: var(--m); margin: 0 0 22px; line-height: 1.5; font-size: 14.5px; }
+.bk-card { background: var(--c); border: 1px solid var(--l); border-radius: var(--b-radius, 16px); box-shadow: var(--b-shadow, 0 1px 3px rgba(0,0,0,.06)); padding: 22px 24px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
+.bk-card > * { margin-top: 0; margin-bottom: 0; }
+.bk-card-head { display: flex; align-items: center; gap: 14px; }
+.bk-card-head h3 { margin: 0; font-size: 17px; font-weight: 650; border: 0; padding: 0; flex: 1; }
+.bk-card-head p { margin: 2px 0 0; color: var(--m); font-size: 13px; font-weight: 400; }
+.bk-badge { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; background: var(--as); color: var(--a); display: inline-flex; align-items: center; justify-content: center; }
+.bk-ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+.bk-field label { display: block; font-size: 13px; color: var(--m); margin-bottom: 6px; font-weight: 500; }
+.bk-field input[type=text], .bk-field input[type=password], .bk-field select { width: 100% !important; box-sizing: border-box; min-height: 42px; border-radius: 10px !important; font-size: 15px; }
+.bk-field .bk-note { color: var(--m); font-size: 12.5px; margin-top: 6px; line-height: 1.4; }
+.bk-pass { position: relative; }
+.bk-pass input { padding-right: 44px !important; }
+.bk-pass button { position: absolute; right: 4px; top: 4px; width: 36px; height: 34px; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--m) !important; cursor: pointer; }
+.bk-meter { height: 4px; border-radius: 4px; background: var(--ls); margin-top: 8px; overflow: hidden; }
+.bk-meter i { display: block; height: 100%; width: 0; background: var(--err); transition: width .25s, background .25s; }
+.bk-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.bk-opt { text-align: left !important; padding: 14px 16px !important; min-height: 0 !important; border-radius: 12px !important; border: 1.5px solid var(--l) !important; background: var(--c) !important; color: var(--t) !important; box-shadow: none !important; cursor: pointer; line-height: 1.35 !important; white-space: normal !important; word-break: normal !important; overflow-wrap: normal !important; height: auto !important; display: flex !important; flex-direction: column; justify-content: flex-start; align-items: flex-start; transition: border-color .15s, background .15s; }
+.bk-opt:hover { border-color: color-mix(in srgb, var(--a) 50%, var(--l)) !important; }
+.bk-opt b { display: block; font-size: 14.5px; font-weight: 650; margin-bottom: 4px; line-height: 1.3; }
+.bk-opt span { display: block; font-size: 12.5px; color: var(--m); font-weight: 400; line-height: 1.4; }
+.bk-opt.on { border-color: var(--a) !important; background: var(--as) !important; }
+.bk-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--ls); }
+.bk-row:first-child { border-top: 0; padding-top: 0; }
+.bk-row-main { flex: 1; min-width: 0; }
+.bk-row-main b { display: block; font-weight: 600; font-size: 14.5px; }
+.bk-row-main span { color: var(--m); font-size: 12.5px; }
+.bk-switch { appearance: none; -webkit-appearance: none; width: 44px !important; height: 26px !important; min-height: 0 !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 999px !important;
+	background: var(--l) !important; position: relative; cursor: pointer; transition: background .2s; flex: 0 0 auto; box-shadow: none !important; }
+.bk-switch::before { display: none !important; }
+input.bk-switch::after, input.bk-switch:checked::after { content: "" !important; position: absolute !important; top: 3px !important; left: 3px !important; right: auto !important; bottom: auto !important; width: 20px !important; height: 20px !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important; background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.3) !important; transition: transform .2s; -webkit-mask: none !important; mask: none !important; transform: none; }
+input.bk-switch:checked { background: var(--ok) !important; }
+input.bk-switch:checked::after { transform: translateX(18px) !important; }
+.bk-check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14.5px; margin: 4px 0; }
+.bk-check input { margin: 0; }
+.bk-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.bk-actions .bk-right { display: flex; gap: 10px; margin-left: auto; }
+.bk-btn { min-height: 44px !important; padding: 0 22px !important; border-radius: 12px !important; font-size: 15px !important; font-weight: 600 !important; cursor: pointer; border: 1px solid var(--l) !important; background: var(--c) !important; color: var(--t) !important; box-shadow: none !important; line-height: 42px !important; }
+.bk-btn.primary { background: var(--a) !important; border-color: var(--a) !important; color: #fff !important; }
+.bk-btn.link { border-color: transparent !important; color: var(--m) !important; padding: 0 8px !important; }
+.bk-btn[disabled] { opacity: .55; cursor: default; }
+.bk-err { color: var(--err); font-size: 13.5px; margin: 6px 0 0; min-height: 1em; line-height: 1.4; }
+.bk-status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--chip); font-size: 14.5px; }
+.bk-status.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.bk-status.err { background: color-mix(in srgb, var(--err) 12%, transparent); color: var(--err); }
+.bk-status.wait, .bk-status.info { color: var(--a); }
+.bk-status.info { background: var(--as); }
+.bk-status b { color: var(--t); font-weight: 600; }
+.bk-status .bk-sub { display: block; color: var(--m); font-size: 12.5px; margin-top: 2px; }
+.bk-spin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--l); border-top-color: var(--a); animation: bkspin .8s linear infinite; flex: 0 0 20px; }
+@keyframes bkspin { to { transform: rotate(360deg); } }
+.bk-kv { display: grid; grid-template-columns: minmax(130px, 40%) 1fr; font-size: 14px; }
+.bk-kv > div { padding: 9px 0; border-top: 1px solid var(--ls); word-break: break-word; }
+.bk-kv > div:nth-child(odd) { color: var(--m); }
+.bk-kv > div:nth-child(1), .bk-kv > div:nth-child(2) { border-top: 0; }
+.bk-more { color: var(--a) !important; cursor: pointer; font-size: 13.5px !important; font-weight: 550 !important; background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; line-height: 1.4 !important; box-shadow: none !important; text-decoration: none !important; margin-top: 4px; }
+@media (max-width: 640px) { .bk-grid, .bk-seg { grid-template-columns: 1fr; grid-auto-flow: row; } .bk-card { padding: 18px 16px; } .bk-h1 { font-size: 22px; }
+	.bk-actions .bk-right { width: 100%; flex-direction: column-reverse; } .bk-actions .bk-right .bk-btn { width: 100%; } }
+.bk-btn { white-space: nowrap !important; text-align: center; }
+.bk-status .bk-ico { flex: 0 0 22px; }
+`;
+
+function svgIco(name) {
+	const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	s.setAttribute('viewBox', '0 0 24 24');
+	s.setAttribute('class', 'bk-ico');
+	const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	p.setAttribute('d', PATHS[name] || PATHS.spark);
+	s.appendChild(p);
+	return s;
+}
+
+return baseclass.extend({
+	ZONES: ZONES,
+	CHANNELS: CHANNELS,
+	isDFS: DFS,
+
+	ico: svgIco,
+
+	style() {
+		return E('style', {}, [ CSS ]);
+	},
+
+	page(title, lead, body) {
+		return E('div', { 'class': 'bk' }, [ this.style(), E('h2', { 'class': 'bk-h1' }, [ title ]), lead ? E('p', { 'class': 'bk-lead' }, [ lead ]) : '' ].concat(body));
+	},
+
+	card(icon, title, sub, body, extra) {
+		return E('section', { 'class': 'bk-card' }, [
+			E('div', { 'class': 'bk-card-head' }, [
+				icon ? E('span', { 'class': 'bk-badge' }, [ svgIco(icon) ]) : '',
+				E('h3', {}, [ title, sub ? E('p', {}, [ sub ]) : '' ]),
+				extra || ''
+			])
+		].concat(body));
+	},
+
+	field(label, input, note) {
+		return E('div', { 'class': 'bk-field' }, [ E('label', {}, [ label ]), input, note ? E('div', { 'class': 'bk-note' }, [ note ]) : '' ]);
+	},
+
+	input(value, placeholder) {
+		return E('input', { 'type': 'text', 'class': 'cbi-input-text', 'value': value || '', 'placeholder': placeholder || '', 'autocomplete': 'off', 'autocapitalize': 'off', 'spellcheck': 'false' });
+	},
+
+	/* Пароль с глазком и, по желанию, полоской надёжности */
+	password(value, placeholder, meter) {
+		const inp = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'value': value || '', 'placeholder': placeholder || '', 'autocomplete': 'new-password' });
+		const eye = E('button', { 'type': 'button', 'title': 'Показать' }, [ svgIco('eye') ]);
+		eye.addEventListener('click', () => { inp.type = inp.type == 'password' ? 'text' : 'password'; });
+		const wrap = E('div', { 'class': 'bk-pass' }, [ inp, eye ]);
+		if (meter) {
+			const bar = E('i');
+			const paint = () => {
+				const v = inp.value;
+				let s = (v.length >= 8) + (v.length >= 12) + (/[a-zа-я]/.test(v) && /[A-ZА-Я]/.test(v)) + /\d/.test(v) + /[^\wА-Яа-я]/.test(v);
+				if (v.length < 8) s = Math.min(s, 1);
+				bar.style.width = (v ? Math.max(15, s * 20) : 0) + '%';
+				bar.style.background = s <= 1 ? 'var(--err)' : s <= 3 ? 'var(--warn)' : 'var(--ok)';
+			};
+			inp.addEventListener('input', paint);
+			paint();
+			wrap.appendChild(E('div', { 'class': 'bk-meter' }, [ bar ]));
+		}
+		wrap.input = inp;
+		return wrap;
+	},
+
+	select(options, value) {
+		return E('select', { 'class': 'cbi-input-select' }, options.map(o => E('option', { 'value': o[0], 'selected': String(o[0]) == String(value) ? '' : null }, [ o[1] ])));
+	},
+
+	switchEl(on) {
+		return E('input', { 'type': 'checkbox', 'class': 'bk-switch', 'checked': on ? '' : null });
+	},
+
+	check(label, on) {
+		const box = E('input', { 'type': 'checkbox', 'checked': on ? '' : null });
+		const lab = E('label', { 'class': 'bk-check' }, [ box, label ]);
+		lab.box = box;
+		return lab;
+	},
+
+	/* Крупные варианты выбора с пояснением (как плитки в Keenetic) */
+	options(list, value, onChange) {
+		const box = E('div', { 'class': 'bk-seg' });
+		list.forEach(([ v, title, hint ]) => {
+			const b = E('button', { 'type': 'button', 'class': 'bk-opt' + (v == value ? ' on' : '') }, [ E('b', {}, [ title ]), hint ? E('span', {}, [ hint ]) : '' ]);
+			b.addEventListener('click', () => {
+				box.querySelectorAll('.bk-opt').forEach(x => x.classList.remove('on'));
+				b.classList.add('on');
+				box.value = v;
+				onChange && onChange(v);
+			});
+			box.appendChild(b);
+		});
+		box.value = value;
+		onChange && onChange(value);
+		return box;
+	},
+
+	status(kind, text, sub) {
+		const icon = kind == 'wait' ? E('span', { 'class': 'bk-spin' }) : svgIco(kind == 'ok' ? 'check' : kind == 'err' ? 'cross' : kind == 'info' ? 'wifi' : 'spark');
+		return E('div', { 'class': 'bk-status ' + kind }, [ icon, E('div', {}, [ E('b', {}, [ text ]), sub ? E('span', { 'class': 'bk-sub' }, [ sub ]) : '' ]) ]);
+	},
+
+	kv(rows) {
+		return E('div', { 'class': 'bk-kv' }, rows.filter(r => r && r[1] != null && r[1] !== '').map(r => [ E('div', {}, [ r[0] ]), E('div', {}, [ r[1] ]) ]).flat());
+	},
+
+	/* ---------- Wi-Fi ---------- */
+	bandOf(dev) {
+		const b = dev.band, ch = +(dev.channel || 0);
+		if (b == '6g') return '6 ГГц';
+		if (b == '5g' || ch > 14) return '5 ГГц';
+		if (b == '2g' || (ch > 0 && ch <= 14)) return '2,4 ГГц';
+		return null;
+	},
+
+	/* Радиомодули с основной (не гостевой) точкой доступа; 2,4 ГГц первым */
+	radios() {
+		const order = { '2,4 ГГц': 0, '5 ГГц': 1, '6 ГГц': 2 };
+		return uci.sections('wireless', 'wifi-device').map(dev => ({
+			name: dev['.name'],
+			dev: dev,
+			band: this.bandOf(dev) || dev['.name'],
+			iface: uci.sections('wireless', 'wifi-iface').find(i => i.device == dev['.name'] && (!i.mode || i.mode == 'ap') && i.network != 'guest' && !/^guest/.test(i['.name']))
+		})).sort((a, b) => (order[a.band] ?? 9) - (order[b.band] ?? 9));
+	},
+
+	SECURITY: [
+		[ 'psk2', 'Совместимая', 'WPA2 — подключится любое устройство' ],
+		[ 'sae-mixed', 'Современная', 'WPA2 + WPA3 — надёжнее, старые устройства тоже работают' ],
+		[ 'sae', 'Только WPA3', 'Самая надёжная, но старые устройства не подключатся' ]
+	],
+
+	ssidLen(s) {
+		return new TextEncoder().encode(s).length;
+	},
+
+	/* ---------- Интернет ---------- */
+	wanSection() {
+		return uci.get('network', 'wan') ? 'wan' : null;
+	},
+
+	wanStatus() {
+		return L.resolveDefault(callIfaceStatus('wan'), {});
+	},
+
+	/* Вставлен ли кабель провайдера: смотрим carrier у устройства wan */
+	wanCable() {
+		return this.wanStatus().then(st => {
+			const dev = st.device || uci.get('network', 'wan', 'device') || 'wan';
+			return L.resolveDefault(callDevStatus(dev.replace(/^pppoe-/, '')), {}).then(d => ({ carrier: d.carrier, speed: d.speed, dev: dev, st: st }));
+		});
+	},
+
+	/* Есть ли интернет: ping по имени — заодно проверяет DNS */
+	ping(host) {
+		return L.resolveDefault(fs.exec('/bin/ping', [ '-c', '1', '-W', '3', host || 'ya.ru' ]), { code: 1 }).then(r => r.code === 0);
+	},
+
+	/* Применить сохранённые изменения без отката и без перезагрузки страницы */
+	applyNow() {
+		return uci.save().then(() => request.request(L.url('admin/uci/apply_unchecked'), {
+			method: 'post',
+			query: { sid: L.env.sessionid, token: L.env.token }
+		})).then(r => {
+			if (r.status != 204 && r.status != 200)
+				throw new Error('Роутер не принял настройки (код ' + r.status + ').');
+			return new Promise(res => setTimeout(res, 3000));
+		}).then(() => uci.unload([ 'network', 'wireless', 'system', 'dhcp', 'firewall', 'luci' ]));
+	},
+
+	/* Wi-Fi в порядке: каждый включённый радиомодуль поднялся, у каждой включённой сети есть интерфейс */
+	/* needOne: хотя бы одна сеть должна реально работать — иначе «всё выключено» сочтётся за порядок */
+	wifiHealthy(needOne) {
+		return callWifiStatus().then(st => {
+			const radios = Object.keys(st || {});
+			if (!radios.length) return true;
+			let live = 0;
+			const ok = radios.every(r => {
+				const x = st[r];
+				if (x.disabled || x.config?.disabled) return true;
+				if (!x.up || x.pending) return false;
+				return (x.interfaces || []).every(i => {
+					if (i.config?.disabled) return true;
+					if (i.ifname) live++;
+					return !!i.ifname;
+				});
+			});
+			return ok && (!needOne || live > 0);
+		});
+	},
+
+	/* Применить с защитой, как «Применить с проверкой» в LuCI, только умнее:
+	 * роутер сам вернёт прежние настройки через ~90 с, если страница не подтвердит, что всё работает.
+	 * Подтверждаем, только когда check() вернул true (например, Wi-Fi поднялся).
+	 * Если связь пропала (вы были на Wi-Fi, а он не поднялся) — подтвердить некому, и откат случится сам. */
+	applySafe(check, say) {
+		const rb = (+L.env.apply_rollback || 90) * 1000, hold = (+L.env.apply_holdoff || 4) * 1000;
+		const sleep = ms => new Promise(r => setTimeout(r, ms));
+		say = say || (() => {});
+		let tok = null, deadline = 0;
+
+		return uci.save().then(() => request.request(L.url('admin/uci/apply_rollback'), {
+			method: 'post', query: { sid: L.env.sessionid, token: L.env.token }
+		})).then(r => {
+			if (r.status == 204) return { ok: true, nothing: true };
+			if (r.status != 200) throw new Error('Роутер не принял настройки (код ' + r.status + ').');
+			try { tok = r.json(); } catch (e) {}
+			deadline = Date.now() + rb;
+			say('Применяем и проверяем, что всё работает…');
+
+			const loop = () => {
+				const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+				if (Date.now() > deadline - 4000) return { ok: false };
+				return Promise.resolve(check ? check() : true).catch(() => false).then(good => {
+					if (!good) { say('Ждём, пока всё запустится… (осталось ' + left + ' с, потом роутер вернёт прежние настройки)'); return sleep(3000).then(loop); }
+					return request.request(L.url('admin/uci/confirm'), { method: 'post', timeout: 5000, query: tok || {} })
+						.then(c => (c.status == 200 || c.status == 204) ? { ok: true } : sleep(2000).then(loop), () => sleep(2000).then(loop));
+				});
+			};
+			return sleep(hold).then(loop);
+		}).then(res => {
+			if (res.ok) return res;
+			say('Не заработало — роутер возвращает прежние настройки…');
+			return sleep(Math.max(0, deadline - Date.now()) + 8000).then(() => res);
+		}).finally(() => uci.unload([ 'network', 'wireless', 'system', 'dhcp', 'firewall', 'luci' ]));
+	},
+
+	/* Окно с ходом применения; вернёт результат applySafe */
+	applyWithDialog(check, title) {
+		const text = E('span', {}, [ 'Сохраняем…' ]);
+		ui.showModal(title || 'Применяем настройки', [
+			E('div', { 'style': 'display:flex;gap:12px;align-items:center;padding:6px 0' }, [ E('span', { 'class': 'spinning', 'style': 'min-width:20px;min-height:20px' }), text ])
+		]);
+		return this.applySafe(check, t => { text.textContent = t; }).then(res => {
+			ui.hideModal();
+			return res;
+		}, e => { ui.hideModal(); throw e; });
+	},
+
+	/* Подождать, пока условие станет истинным (опрос раз в 2 с) */
+	waitFor(fn, seconds) {
+		const until = Date.now() + seconds * 1000;
+		const step = () => Promise.resolve(fn()).then(ok => {
+			if (ok) return true;
+			if (Date.now() > until) return false;
+			return new Promise(r => setTimeout(r, 2000)).then(step);
+		}, () => Date.now() > until ? false : new Promise(r => setTimeout(r, 2000)).then(step));
+		return step();
+	},
+
+	uptime(sec) {
+		sec = +sec || 0;
+		const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60;
+		return (d ? d + ' д ' : '') + (d || h ? h + ' ч ' : '') + m + ' мин';
+	}
 });
 BOBR_EOF
 cat > /usr/share/luci/menu.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
@@ -2425,9 +3522,55 @@ cat > /usr/share/luci/menu.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 			]
 		}
 	},
-	"admin/system/bobr-wizard": {
+	"admin/bobr": {
+		"title": "Простые настройки",
+		"order": 5,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/bobr/internet": {
+		"title": "Интернет",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "bobr/internet"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-wizard"
+			]
+		}
+	},
+	"admin/bobr/wifi": {
+		"title": "Мои сети и Wi-Fi",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "bobr/wifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-wizard"
+			]
+		}
+	},
+	"admin/bobr/devices": {
+		"title": "Список устройств",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "bobr/devices"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-wizard"
+			]
+		}
+	},
+	"admin/bobr/wizard": {
 		"title": "Мастер настройки",
-		"order": 1,
+		"order": 40,
 		"action": {
 			"type": "view",
 			"path": "bobr/wizard"
@@ -2505,13 +3648,55 @@ cat > /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 		}
 	},
 	"luci-app-bobr-wizard": {
-		"description": "Мастер настройки темы «Бобр»",
+		"description": "Простые настройки темы «Бобр»: мастер, интернет, Wi-Fi, устройства",
 		"read": {
 			"uci": [
 				"network",
 				"wireless",
 				"system",
-				"luci"
+				"luci",
+				"dhcp",
+				"firewall"
+			],
+			"ubus": {
+				"luci-rpc": [
+					"getHostHints",
+					"getDHCPLeases",
+					"getWirelessDevices",
+					"getNetworkDevices"
+				],
+				"iwinfo": [
+					"assoclist",
+					"info"
+				],
+				"network.interface": [
+					"status",
+					"dump"
+				],
+				"network.device": [
+					"status"
+				],
+				"system": [
+					"board",
+					"info"
+				],
+				"file": [
+					"exec"
+				],
+				"network.wireless": [
+					"status"
+				]
+			},
+			"file": {
+				"/bin/ping": [
+					"exec"
+				],
+				"/bin/ping *": [
+					"exec"
+				]
+			},
+			"cgi-io": [
+				"exec"
 			]
 		},
 		"write": {
@@ -2519,7 +3704,9 @@ cat > /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 				"network",
 				"wireless",
 				"system",
-				"luci"
+				"luci",
+				"dhcp",
+				"firewall"
 			],
 			"ubus": {
 				"luci": [

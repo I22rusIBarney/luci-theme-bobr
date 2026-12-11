@@ -16,6 +16,10 @@ const ICONS = {
 	statistics: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 	control:    'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2',
 	docker:     'M3 13h18c-1 4-4.5 7-9 7s-8-3-9-7zM6 9h3v4H6zM10 9h3v4h-3zM10 5h3v4h-3zM14 9h3v4h-3z',
+	globe:      'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
+	devices:    'M3 5h12v9H3zM1 18h16M18 8h4v11h-4zM20 16h.01',
+	apps:       'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6',
+	expert:     'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
 	_default:   'M4 6h16M4 12h16M4 18h10'
 };
 
@@ -38,6 +42,29 @@ function chevron() {
 	p.setAttribute('d', 'M9 6l6 6-6 6');
 	svg.appendChild(p);
 	return svg;
+}
+
+/* Простое меню в духе Keenetic. Пункт показывается, только если такая страница есть на роутере. */
+const SIMPLE = [
+	{ title: 'Системный монитор', icon: 'status', path: 'status/dashboard' },
+	{ title: 'Интернет', icon: 'globe', path: 'bobr/internet' },
+	{ title: 'Мои сети и Wi-Fi', icon: 'network', path: 'bobr/wifi' },
+	{ title: 'Список устройств', icon: 'devices', path: 'bobr/devices' },
+	{ title: 'Приложения', icon: 'apps', apps: [ 'services', 'vpn', 'nas' ] },
+	{ title: 'Управление', icon: 'system', pages: [
+		[ 'Общие настройки', 'system/system' ],
+		[ 'Пароль', 'system/admin' ],
+		[ 'Обновление и резервная копия', 'system/flash' ],
+		[ 'Пакеты', 'system/package-manager' ],
+		[ 'Пакеты', 'system/opkg' ],
+		[ 'Мастер настройки', 'bobr/wizard' ],
+		[ 'Журнал', 'status/logs' ],
+		[ 'Перезагрузка', 'system/reboot' ]
+	] }
+];
+
+function isExpert() {
+	try { return localStorage.getItem('bobr-expert') == '1'; } catch (e) { return false; }
 }
 
 const MODES = [ ['auto', 'Тема: авто'], ['light', 'Тема: светлая'], ['dark', 'Тема: тёмная'] ];
@@ -94,6 +121,62 @@ return baseclass.extend({
 		return found;
 	},
 
+	lookup(modeNode, path) {
+		let n = modeNode;
+		path.split('/').forEach(seg => { n = n && n.children ? n.children[seg] : null; });
+		return n || null;
+	},
+
+	/* Простое меню: разделы как у Keenetic, сложное — в режиме эксперта */
+	renderSimple(modeNode, base, ul) {
+		const here = L.env.requestpath.slice(1).join('/');
+		let crumb = null;
+		const link = (title, path) => E('a', { 'href': L.url(base, path) }, [ title ]);
+
+		SIMPLE.forEach(item => {
+			let pages = [];
+			if (item.apps)
+				item.apps.forEach(cat => {
+					const c = modeNode.children?.[cat];
+					if (c) ui.menu.getChildren(c).forEach(p => pages.push([ _(p.title), cat + '/' + p.name ]));
+				});
+			else if (item.pages)
+				item.pages.forEach(([ t, path ]) => { if (this.lookup(modeNode, path) && !pages.some(x => x[0] == t)) pages.push([ t, path ]); });
+
+			if (item.path) {
+				if (!this.lookup(modeNode, item.path)) return;
+				const active = here == item.path || here.indexOf(item.path + '/') == 0;
+				if (active) crumb = [ null, item.title ];
+				ul.appendChild(E('li', { 'class': 'side-cat' + (active ? ' active' : '') }, [
+					E('a', { 'href': L.url(base, item.path), 'class': 'side-head' }, [ icon(item.icon), E('span', {}, [ item.title ]) ])
+				]));
+				return;
+			}
+
+			if (!pages.length && !item.apps) return;
+
+			const activePage = pages.find(p => p[1] && (here == p[1] || here.indexOf(p[1] + '/') == 0));
+			if (activePage) crumb = [ item.title, activePage[0] ];
+			const li = E('li', { 'class': 'side-cat' + (activePage ? ' active open' : '') });
+			const head = E('a', { 'href': '#', 'class': 'side-head' }, [ icon(item.icon), E('span', {}, [ item.title ]), chevron() ]);
+			head.addEventListener('click', ev => {
+				ev.preventDefault();
+				const was = li.classList.contains('open');
+				ul.querySelectorAll('.side-cat.open').forEach(o => o.classList.remove('open'));
+				if (!was) li.classList.add('open');
+			});
+			const sub = E('ul', { 'class': 'side-sub' }, pages.map(p => E('li', { 'class': p == activePage ? 'active' : '' }, [ link(p[0], p[1]) ])));
+			if (item.apps) {
+				this.appsSub = sub;
+				if (!pages.length) sub.appendChild(E('li', {}, [ E('a', { 'href': L.url(base, 'system/package-manager') }, [ 'Установить приложение…' ]) ]));
+			}
+			li.appendChild(head);
+			li.appendChild(sub);
+			ul.appendChild(li);
+		});
+		return crumb;
+	},
+
 	renderSideMenu(modeNode, base) {
 		const nav = document.querySelector('#sidemenu'),
 		      bottom = document.querySelector('#sidebottom'),
@@ -101,12 +184,17 @@ return baseclass.extend({
 		      path = L.env.dispatchpath;
 		const ul = E('ul', { 'class': 'side-cats' });
 		let logout = null, crumbCat = null, crumbPage = null;
+		const expert = isExpert();
+		logout = ui.menu.getChildren(modeNode).find(c => c.name == 'logout') || null;
 
-		ui.menu.getChildren(modeNode).forEach(cat => {
-			if (cat.name == 'logout') {
-				logout = cat;
+		if (!expert) {
+			const c = this.renderSimple(modeNode, base, ul);
+			if (c) { crumbCat = c[0]; crumbPage = c[1]; }
+		}
+
+		(expert ? ui.menu.getChildren(modeNode) : []).forEach(cat => {
+			if (cat.name == 'logout')
 				return;
-			}
 
 			const pages = ui.menu.getChildren(cat);
 			const catActive = (path[1] == cat.name);
@@ -152,6 +240,12 @@ return baseclass.extend({
 		ICONS._ext = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 		L.resolveDefault(fs.stat('/etc/init.d/ssclash'), null).then(st => {
 			if (!st) return;
+			const url = '%s//%s:9091/settings'.format(location.protocol, location.hostname);
+			if (this.appsSub) {
+				this.appsSub.querySelectorAll('a[href$="package-manager"]').forEach(a => a.parentNode.remove());
+				this.appsSub.appendChild(E('li', {}, [ E('a', { 'href': url, 'target': '_blank', 'rel': 'noopener' }, [ 'SSClash (VPN) ↗' ]) ]));
+				return;
+			}
 			nav.appendChild(E('div', { 'class': 'side-label' }, [ 'Быстрый доступ' ]));
 			nav.appendChild(E('a', {
 				'class': 'side-head side-quick',
@@ -179,6 +273,15 @@ return baseclass.extend({
 			paintMode();
 		});
 		paintMode();
+
+		/* Режим эксперта: полное меню LuCI со всеми техническими разделами */
+		const expBtn = E('button', { 'type': 'button', 'class': 'side-mode side-expert' }, [ icon('expert'), E('span', {}, [ expert ? 'Режим эксперта: вкл' : 'Режим эксперта' ]) ]);
+		expBtn.title = expert ? 'Вернуть простое меню' : 'Показать все технические разделы';
+		expBtn.addEventListener('click', () => {
+			try { localStorage.setItem('bobr-expert', expert ? '0' : '1'); } catch (e) {}
+			location.reload();
+		});
+		bottom.appendChild(expBtn);
 		bottom.appendChild(modeBtn);
 
 		if (logout) {

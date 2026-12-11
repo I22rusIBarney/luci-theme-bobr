@@ -7,6 +7,10 @@ files = [
  ("/www/luci-static/resources/menu-bobr.js", "luci-theme-bobr/htdocs/luci-static/resources/menu-bobr.js"),
  ("/www/luci-static/resources/view/bobr/dashboard.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/dashboard.js"),
  ("/www/luci-static/resources/view/bobr/wizard.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/wizard.js"),
+ ("/www/luci-static/resources/view/bobr/wifi.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/wifi.js"),
+ ("/www/luci-static/resources/view/bobr/internet.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/internet.js"),
+ ("/www/luci-static/resources/view/bobr/devices.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/devices.js"),
+ ("/www/luci-static/resources/bobr/common.js", "luci-theme-bobr/htdocs/luci-static/resources/bobr/common.js"),
  ("/usr/share/luci/menu.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/luci/menu.d/luci-app-bobr-dashboard.json"),
  ("/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json"),
  ("/www/luci-static/bobr/manifest.json", "luci-theme-bobr/htdocs/luci-static/bobr/manifest.json"),
@@ -25,13 +29,13 @@ out = ['#!/bin/sh',
 'if [ "$1" = "--remove" ]; then',
 '  uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci -q delete luci.themes.Bobr || true; uci commit luci',
 '  rm -rf /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/menu-bobr.js \\',
-'         /www/luci-static/resources/view/bobr /usr/share/luci/menu.d/luci-app-bobr-dashboard.json \\',
+'         /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d/luci-app-bobr-dashboard.json \\',
 '         /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /tmp/luci-*',
 '  /etc/init.d/rpcd restart',
 '  echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0',
 'fi',
 '[ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }',
-'mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/view/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d']
+'mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d']
 for dst, src in files:
     body = open(src).read()
     assert 'BOBR_EOF' not in body

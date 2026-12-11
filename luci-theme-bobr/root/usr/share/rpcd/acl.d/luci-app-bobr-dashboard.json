@@ -62,13 +62,55 @@
 		}
 	},
 	"luci-app-bobr-wizard": {
-		"description": "Мастер настройки темы «Бобр»",
+		"description": "Простые настройки темы «Бобр»: мастер, интернет, Wi-Fi, устройства",
 		"read": {
 			"uci": [
 				"network",
 				"wireless",
 				"system",
-				"luci"
+				"luci",
+				"dhcp",
+				"firewall"
+			],
+			"ubus": {
+				"luci-rpc": [
+					"getHostHints",
+					"getDHCPLeases",
+					"getWirelessDevices",
+					"getNetworkDevices"
+				],
+				"iwinfo": [
+					"assoclist",
+					"info"
+				],
+				"network.interface": [
+					"status",
+					"dump"
+				],
+				"network.device": [
+					"status"
+				],
+				"system": [
+					"board",
+					"info"
+				],
+				"file": [
+					"exec"
+				],
+				"network.wireless": [
+					"status"
+				]
+			},
+			"file": {
+				"/bin/ping": [
+					"exec"
+				],
+				"/bin/ping *": [
+					"exec"
+				]
+			},
+			"cgi-io": [
+				"exec"
 			]
 		},
 		"write": {
@@ -76,7 +118,9 @@
 				"network",
 				"wireless",
 				"system",
-				"luci"
+				"luci",
+				"dhcp",
+				"firewall"
 			],
 			"ubus": {
 				"luci": [
