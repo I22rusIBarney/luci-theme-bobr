@@ -2674,30 +2674,34 @@ return view.extend({
 		const ssids = ifs.map(i => i.ssid);
 		const split0 = new Set(ssids).size > 1;
 		const r5 = radios.find(r => r.band == '5 ГГц');
-		const on0 = ifs.some(i => i.disabled != '1') && radios.some(r => r.dev.disabled != '1');
 		const f = this.f = {};
+		const has5 = !!r5 && radios.length > 1;
 
-		/* Домашняя сеть */
-		f.on = bk.switchEl(on0);
-		f.on0 = on0;
+		/* Домашняя сеть. Выключателя «весь Wi-Fi» здесь нет: диапазоны включаются ниже, по одному */
 		f.ssid = bk.input(first.ssid);
 		f.key = bk.password(first.key, 'не меньше 8 символов', true);
-		f.split = bk.check('Отдельная сеть для 5 ГГц', split0);
 		f.ssid5 = bk.input(split0 ? r5?.iface?.ssid : (first.ssid || '') + '-5G');
 		const box5 = bk.field('Имя сети 5 ГГц', f.ssid5);
-		const syncSplit = () => { box5.style.display = f.split.box.checked ? '' : 'none'; };
-		f.split.box.addEventListener('change', syncSplit); syncSplit();
+		const nameLabel = E('label', {}, [ 'Имя сети' ]);
+		f.split = bk.options([
+			[ 'one', 'Одна сеть', 'Одно имя на 2,4 и 5 ГГц — устройства сами выберут диапазон' ],
+			[ 'two', 'Две сети', 'Отдельные имена для 2,4 и 5 ГГц — выбираете сами' ]
+		], split0 ? 'two' : 'one', v => {
+			box5.style.display = v == 'two' ? '' : 'none';
+			nameLabel.textContent = v == 'two' ? 'Имя сети 2,4 ГГц' : 'Имя сети';
+			if (v == 'two' && !f.ssid5.value) f.ssid5.value = (f.ssid.value || 'MyWiFi') + '-5G';
+		});
+		f.split.box = { get checked() { return f.split.value == 'two'; } };
 		const enc = first.encryption || 'psk2';
 		f.enc = bk.options(bk.SECURITY, bk.SECURITY.some(s => s[0] == enc) ? enc : 'psk2');
 		f.hidden = bk.check('Скрыть имя сети (подключаться вручную)', first.hidden == '1');
-		const has5 = !!r5 && radios.length > 1;
-
-		const home = bk.card('wifi', 'Домашняя сеть', 'Одно имя и пароль для ' + radios.map(r => r.band).join(' и ') + '. Устройства сами выберут лучший диапазон.', [
-			E('div', { 'class': 'bk-grid' }, [ bk.field('Имя сети', f.ssid), bk.field('Пароль', f.key) ]),
-			has5 ? f.split : '', has5 ? box5 : '',
+		const home = bk.card('wifi', 'Домашняя сеть', 'Имя и пароль вашего Wi-Fi. Пароль общий для всех диапазонов.', [
+			has5 ? bk.field('Как назвать сети', f.split) : '',
+			E('div', { 'class': 'bk-grid' }, [ E('div', { 'class': 'bk-field' }, [ nameLabel, f.ssid ]), bk.field('Пароль', f.key) ]),
+			has5 ? box5 : '',
 			bk.field('Защита', f.enc),
 			f.hidden
-		], f.on);
+		]);
 
 		/* Диапазоны */
 		f.bands = {};
@@ -2759,9 +2763,9 @@ return view.extend({
 		this.err.textContent = bad.join(' ');
 		if (bad.length) return;
 
-		/* Выключить весь Wi-Fi — только осознанно: спрашиваем, а если переключатель не трогали, сети не трогаем */
-		const wifiOff = !f.on.checked && f.on0;
-		if (wifiOff && !confirm('Выключить Wi-Fi полностью? Все устройства на Wi-Fi отключатся, вернуть его можно будет только по кабелю.'))
+		/* Выключить оба диапазона — только осознанно */
+		const wifiOff = radios.every(r => !f.bands[r.name].sw.checked);
+		if (wifiOff && radios.some(r => r.dev.disabled != '1') && !confirm('Выключить Wi-Fi полностью? Все устройства на Wi-Fi отключатся, вернуть его можно будет только по кабелю.'))
 			return;
 
 		radios.forEach(r => {
@@ -2778,7 +2782,8 @@ return view.extend({
 			/* ширину трогаем, только если она уже была задана или её поменяли — иначе оставляем драйверу */
 			if (r.dev.htmode || b.w.value != b.w0) uci.set('wireless', r.name, 'htmode', b.w.value);
 			if (!uci.get('wireless', r.name, 'country')) uci.set('wireless', r.name, 'country', 'RU');
-			if (f.on.checked != f.on0 || !r.iface) uci.set('wireless', sid, 'disabled', f.on.checked ? null : '1');
+			/* сеть включена всегда; диапазон включает/выключает переключатель в «Диапазонах» */
+			uci.set('wireless', sid, 'disabled', null);
 			uci.set('wireless', sid, 'ssid', split && r.band == '5 ГГц' ? n5 : n);
 			uci.set('wireless', sid, 'encryption', f.enc.value);
 			uci.set('wireless', sid, 'key', k);
