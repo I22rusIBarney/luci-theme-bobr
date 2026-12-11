@@ -11,6 +11,8 @@ files = [
  ("/www/luci-static/resources/view/bobr/internet.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/internet.js"),
  ("/www/luci-static/resources/view/bobr/devices.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/devices.js"),
  ("/www/luci-static/resources/bobr/common.js", "luci-theme-bobr/htdocs/luci-static/resources/bobr/common.js"),
+ ("/www/luci-static/resources/view/bobr/update.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/update.js"),
+ ("/usr/libexec/bobr-update", "luci-theme-bobr/root/usr/libexec/bobr-update"),
  ("/usr/share/luci/menu.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/luci/menu.d/luci-app-bobr-dashboard.json"),
  ("/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json"),
  ("/www/luci-static/bobr/manifest.json", "luci-theme-bobr/htdocs/luci-static/bobr/manifest.json"),
@@ -30,12 +32,12 @@ out = ['#!/bin/sh',
 '  uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci -q delete luci.themes.Bobr || true; uci commit luci',
 '  rm -rf /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/menu-bobr.js \\',
 '         /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d/luci-app-bobr-dashboard.json \\',
-'         /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /tmp/luci-*',
+'         /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /usr/libexec/bobr-update /etc/bobr-theme.sha /tmp/luci-*',
 '  /etc/init.d/rpcd restart',
 '  echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0',
 'fi',
 '[ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }',
-'mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d']
+'mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d /usr/libexec']
 for dst, src in files:
     body = open(src).read()
     assert 'BOBR_EOF' not in body
@@ -52,6 +54,7 @@ for dst, src in binfiles:
     data = open(src, 'rb').read()
     out += [f"bobr_unb64 {dst} <<'BOBR_B64' || true"] + textwrap.wrap(base64.b64encode(data).decode(), 76) + ['BOBR_B64', f'bobr_check {dst} {len(data)}']
 out += [
+'chmod 755 /usr/libexec/bobr-update',
 '# Русский язык: перевод LuCI и всех установленных приложений luci-app-*',
 'bobr_ru() {',
 '  [ "$BOBR_NO_RU" = 1 ] && return 0',

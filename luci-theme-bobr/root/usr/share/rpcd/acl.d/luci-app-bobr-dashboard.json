@@ -128,5 +128,25 @@
 				]
 			}
 		}
+	},
+	"luci-app-bobr-update": {
+		"description": "Обновление темы «Бобр» с GitHub",
+		"read": {
+			"file": {
+				"/usr/libexec/bobr-update check": [
+					"exec"
+				],
+				"/tmp/bobr-update.log": [
+					"read"
+				]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/bobr-update apply *": [
+					"exec"
+				]
+			}
+		}
 	}
 }

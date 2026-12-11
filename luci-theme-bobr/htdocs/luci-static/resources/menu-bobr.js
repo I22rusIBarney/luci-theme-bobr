@@ -59,6 +59,7 @@ const SIMPLE = [
 		[ 'Пакеты', 'system/package-manager' ],
 		[ 'Пакеты', 'system/opkg' ],
 		[ 'Мастер настройки', 'bobr/wizard' ],
+		[ 'Обновление темы', 'bobr/update' ],
 		[ 'Журнал', 'status/logs' ],
 		[ 'Перезагрузка', 'system/reboot' ]
 	] }
@@ -178,6 +179,30 @@ return baseclass.extend({
 		return crumb;
 	},
 
+	/* Раз в сутки спросить у роутера, есть ли новая версия темы; если есть — синяя точка у «Обновление темы» */
+	markThemeUpdate(nav) {
+		let st = null;
+		try { st = JSON.parse(localStorage.getItem('bobr-upd') || 'null'); } catch (e) {}
+		const paint = avail => {
+			if (!avail) return;
+			nav.querySelectorAll('a[href$="bobr/update"]').forEach(a => {
+				a.appendChild(E('i', { 'class': 'bobr-upd-dot', 'title': 'Доступна новая версия темы' }));
+				const cat = a.closest('.side-cat');
+				if (cat) cat.querySelector('.side-head span')?.appendChild(E('i', { 'class': 'bobr-upd-dot' }));
+			});
+		};
+		if (st && Date.now() - st.t < 86400000) return paint(st.avail);
+		L.require('fs').then(fs => fs.exec('/usr/libexec/bobr-update', [ 'check' ])).then(r => {
+			const d = JSON.parse(r.stdout || '{}');
+			const c = Array.isArray(d.commits) ? d.commits : null;
+			if (!c) return;
+			const idx = d.installed ? c.findIndex(x => x.sha.indexOf(d.installed) == 0) : -1;
+			const avail = idx < 0 || c.slice(0, idx).some(x => !(x.parents && x.parents.length > 1));
+			try { localStorage.setItem('bobr-upd', JSON.stringify({ t: Date.now(), avail: avail })); } catch (e) {}
+			paint(avail);
+		}).catch(() => {});
+	},
+
 	renderSideMenu(modeNode, base) {
 		const nav = document.querySelector('#sidemenu'),
 		      bottom = document.querySelector('#sidebottom'),
@@ -235,6 +260,7 @@ return baseclass.extend({
 		});
 
 		nav.appendChild(ul);
+		this.markThemeUpdate(nav);
 
 		/* быстрые ссылки: панель SSClash, если он установлен на роутере */
 		ICONS._clash = 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4';

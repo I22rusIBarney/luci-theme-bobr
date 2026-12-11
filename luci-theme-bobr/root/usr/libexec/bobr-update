@@ -1,0 +1,42 @@
+#!/bin/sh
+# Обновление темы «Бобр» с GitHub из веб-интерфейса.
+#   bobr-update check        — JSON: установленный коммит и последние коммиты ветки main
+#   bobr-update apply <sha>  — в фоне скачать установщик этого коммита и выполнить; ход — в /tmp/bobr-update.log
+REPO="I22rusIBarney/luci-theme-bobr"
+STATE=/etc/bobr-theme.sha
+LOG=/tmp/bobr-update.log
+
+fetch() {
+	wget -q -T 20 -O - "$1" 2>/dev/null || uclient-fetch -q -T 20 -O - "$1" 2>/dev/null
+}
+
+case "$1" in
+check)
+	cur=$(cat "$STATE" 2>/dev/null | tr -cd '0-9a-f')
+	commits=$(fetch "https://api.github.com/repos/$REPO/commits?sha=main&per_page=10")
+	case "$commits" in "["*) ;; *) commits=null ;; esac
+	printf '{"installed":"%s","commits":%s}\n' "$cur" "$commits"
+	;;
+apply)
+	sha=$(echo "$2" | tr -cd '0-9a-f')
+	[ ${#sha} -ge 7 ] || { echo "bad sha"; exit 1; }
+	echo "start $sha" > "$LOG"
+	(
+		if fetch "https://raw.githubusercontent.com/$REPO/$sha/install-bobr-theme.sh" > /tmp/bobr-install.sh && [ -s /tmp/bobr-install.sh ] && head -1 /tmp/bobr-install.sh | grep -q '^#!/bin/sh'; then
+			if sh /tmp/bobr-install.sh >> "$LOG" 2>&1; then
+				echo "$sha" > "$STATE"
+				echo "BOBR-OK" >> "$LOG"
+			else
+				echo "BOBR-FAIL установщик завершился с ошибкой" >> "$LOG"
+			fi
+		else
+			echo "BOBR-FAIL не удалось скачать установщик с GitHub" >> "$LOG"
+		fi
+		rm -f /tmp/bobr-install.sh
+	) </dev/null >/dev/null 2>&1 &
+	echo started
+	;;
+*)
+	echo "usage: $0 check | apply <sha>"; exit 1
+	;;
+esac
