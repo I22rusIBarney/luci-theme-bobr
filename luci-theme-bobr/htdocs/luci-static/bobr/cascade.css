@@ -472,8 +472,6 @@ body.bobr .table .th {
 	font-size: 12px;
 	font-weight: 600;
 	color: var(--b-muted);
-	text-transform: uppercase;
-	letter-spacing: .04em;
 	background: transparent;
 	border-top: 0;
 	border-bottom: 1px solid var(--b-line);
@@ -776,10 +774,8 @@ body.bobr .modal.login {
 /* ---------- Быстрый доступ (SSClash) ---------- */
 .side-label {
 	margin: 18px 24px 4px;
-	font-size: 11px;
+	font-size: 12.5px;
 	font-weight: 600;
-	letter-spacing: .06em;
-	text-transform: uppercase;
 	color: var(--b-muted);
 }
 

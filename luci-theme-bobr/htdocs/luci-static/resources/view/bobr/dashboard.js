@@ -35,7 +35,8 @@ const CSS = `
 .bd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .bd-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .bd-card { background: var(--c); border: 1px solid var(--l); border-radius: var(--b-radius, 14px); box-shadow: var(--b-shadow, 0 1px 3px rgba(0,0,0,.06)); padding: 18px 20px 20px; }
-.bd-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; font-size: 13px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--m); }
+.bd-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 16.5px; font-weight: 650; letter-spacing: -.005em; color: var(--t); }
+.bd-title a { font-size: 14px; font-weight: 550; color: var(--a); text-decoration: none; }
 .bd-count { min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--as); color: var(--a); text-align: center; letter-spacing: 0; }
 .bd-sub { color: var(--m); font-size: 12.5px; line-height: 1.4; }
 .bd-sub.ok { color: var(--ok); } .bd-sub.warn { color: var(--warn); }
@@ -61,7 +62,7 @@ const CSS = `
 .bd-chart { position: relative; height: 170px; margin: 4px 0 6px; }
 .bd-chart svg { position: absolute; left: 0; right: 0; top: 18px; width: 100%; height: 132px; overflow: visible; }
 .bd-chart .grid { stroke: var(--ls); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.bd-chart .area { fill: var(--a); opacity: .12; }
+.bd-chart .area { stroke: none; }
 .bd-chart .rx { fill: none; stroke: var(--a); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .bd-chart .tx { fill: none; stroke: #f0605d; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .bd-chart-max { position: absolute; top: 0; left: 0; font-size: 12px; color: var(--m); }
@@ -108,15 +109,42 @@ input.bd-switch:checked::after { transform: translateX(18px) !important; }
 .bd-svc-state i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--l); }
 .bd-svc-state i.on { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
 .bd-svc-state i.off { background: var(--warn); }
-.bd-svc-main { flex: 0 0 34%; }
 .bd-svc-name { font-weight: 600; }
-.bd-svc-descr { flex: 1; font-size: 13px; color: var(--m); }
+.bd-svc-descr { font-size: 13px; color: var(--m); margin-top: 2px; line-height: 1.4; }
 .bd-svc-descr a { white-space: nowrap; }
+/* Главный блок: состояние интернета поверх живого графика трафика */
+.bd-hero { grid-column: 1 / -1; padding: 22px 24px 0; overflow: hidden; }
+.bd-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px 32px; flex-wrap: wrap; }
+.bd-hero-state { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; }
+.bd-hero-dot { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 12px; background: var(--ok); box-shadow: 0 0 0 5px color-mix(in srgb, var(--ok) 20%, transparent); }
+.bd-hero.down .bd-hero-dot { background: var(--err); box-shadow: 0 0 0 5px color-mix(in srgb, var(--err) 20%, transparent); }
+.bd-hero-note { margin: 6px 0 0 24px; color: var(--m); font-size: 14px; line-height: 1.45; max-width: 46ch; }
+.bd-speeds { display: flex; gap: 32px; }
+.bd-speed { display: flex; flex-direction: column; gap: 6px; }
+.bd-speed b { font-size: 34px; font-weight: 650; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.bd-speed b small { font-size: 14px; font-weight: 500; color: var(--m); letter-spacing: 0; margin-left: 4px; }
+.bd-speed > span { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--m); }
+.bd-speed > span::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--a); }
+.bd-speed.up > span::before { background: #f0605d; }
+.bd-hero .bd-chart { height: 104px; margin: 18px -24px 0; }
+.bd-hero .bd-chart svg { top: 0; height: 104px; }
+.bd-hero .bd-chart .grid { display: none; }
+.bd-more { border-top: 1px solid var(--ls); margin: 0 -24px; padding: 0 24px; }
+.bd-more summary { cursor: pointer; list-style: none; padding: 13px 0; font-size: 14px; font-weight: 550; color: var(--a); }
+.bd-more summary::-webkit-details-marker { display: none; }
+.bd-more summary::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: translateY(-3px) rotate(45deg); transition: transform .2s; }
+.bd-more[open] summary::after { transform: translateY(0) rotate(-135deg); }
+.bd-more .bd-kv { padding-bottom: 16px; }
+.bd-wifi-ssid { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-wifi-cnt { display: none; }
+.bd-svc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .bd-more summary::after, .bd-switch, input.bd-switch::after { transition: none !important; } }
 @media (max-width: 1100px) { .bd-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
 	.bd-card { padding: 16px; }
-	.bd-svc { flex-wrap: wrap; } .bd-svc-main { flex: 1; } .bd-svc-descr { flex-basis: 100%; order: 3; padding-left: 22px; }
-	.bd-wifi { flex-wrap: wrap; } .bd-wifi-main { flex: 1 1 calc(100% - 52px); } .bd-wifi .bd-btn { margin-left: 50px; }
+	.bd-hero { padding: 18px 16px 0; } .bd-hero .bd-chart, .bd-more { margin-left: -16px; margin-right: -16px; } .bd-more { padding: 0 16px; }
+	.bd-wifi-tag { display: none; } .bd-wifi-cnt { display: inline; }
+	.bd-hero-state { font-size: 23px; } .bd-speed b { font-size: 30px; } .bd-speeds { gap: 28px; padding-left: 24px; }
 	.bd-kv { grid-template-columns: 1fr 1.4fr; }
 }
 `;
@@ -143,6 +171,11 @@ function duration(s) {
 	if (!s) return '—';
 	const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
 	return (d ? d + ' д ' : '') + (d || h ? h + ' ч ' : '') + m + ' мин';
+}
+
+function plural(n, one, few, many) {
+	const m10 = n % 10, m100 = n % 100;
+	return n + ' ' + (m10 == 1 && m100 != 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many);
 }
 
 function clock(t) {
@@ -251,24 +284,36 @@ return view.extend({
 
 		this.wanDev = w.l3_device || w.device;
 		this.chart = E('div', { 'class': 'bd-chart' });
-		this.rateDown = E('span', {}, [ '…' ]);
-		this.rateUp = E('span', {}, [ '…' ]);
 
-		return card('Интернет', [
-			E('div', { 'class': 'bd-conn' }, [
-				E('span', { 'class': 'bd-conn-ico' }, [ ico('globe') ]),
-				E('div', { 'class': 'bd-conn-name' }, [ 'Подключение через WAN', E('small', {}, [ (w.proto == 'dhcp' ? 'DHCP-клиент' : w.proto || '') + (this.wanDev ? ' · ' + this.wanDev : '') ]) ]),
-				E('div', { 'class': 'bd-conn-state' }, [ w.up ? pill('● Подключено', 'ok') : pill('● Нет подключения', 'err'), E('small', {}, [ w.up ? duration(w.uptime) : '' ]) ])
+		const up = !!w.up;
+		this.speedDown = E('b', {}, [ '—' ]);
+		this.speedUp = E('b', {}, [ '—' ]);
+
+		return E('section', { 'class': 'bd-card bd-hero' + (up ? '' : ' down') }, [
+			E('div', { 'class': 'bd-hero-top' }, [
+				E('div', {}, [
+					E('div', { 'class': 'bd-hero-state' }, [ E('i', { 'class': 'bd-hero-dot' }), up ? 'Интернет работает' : 'Нет интернета' ]),
+					E('p', { 'class': 'bd-hero-note' }, [ up
+						? 'Без обрывов ' + duration(w.uptime) + '. Адрес от основного роутера: ' + (addr ? addr.address : '—') + '.'
+						: 'Проверьте кабель от основного роутера в порт WAN и что основной роутер включён.' ])
+				]),
+				up ? E('div', { 'class': 'bd-speeds' }, [
+					E('div', { 'class': 'bd-speed' }, [ this.speedDown, E('span', {}, [ 'Загрузка' ]) ]),
+					E('div', { 'class': 'bd-speed up' }, [ this.speedUp, E('span', {}, [ 'Отдача' ]) ])
+				]) : ''
 			]),
 			this.chart,
-			E('div', { 'class': 'bd-legend' }, [ E('span', { 'class': 'dl' }, [ '● Загрузка ', this.rateDown ]), E('span', { 'class': 'ul' }, [ '● Отдача ', this.rateUp ]) ]),
-			kv([
-				[ 'IP-адрес', addr ? addr.address + '/' + addr.mask : '—' ],
-				[ 'Шлюз', gw ? gw.nexthop : '—' ],
-				[ 'MAC-адрес', dev.mac || '—' ],
-				[ 'DNS-серверы', (w['dns-server'] || []).join(', ') || '—' ],
-				[ 'Получено', bytes(st.rx_bytes) ],
-				[ 'Отправлено', bytes(st.tx_bytes) ]
+			E('details', { 'class': 'bd-more' }, [
+				E('summary', {}, [ 'Подробности подключения' ]),
+				kv([
+					[ 'Способ', w.proto == 'dhcp' ? 'Автоматически (DHCP)' : w.proto == 'pppoe' ? 'PPPoE' : w.proto == 'static' ? 'Вручную' : (w.proto || '—') ],
+					addr ? [ 'IP-адрес', addr.address + '/' + addr.mask ] : null,
+					gw ? [ 'Шлюз', gw.nexthop ] : null,
+					(w['dns-server'] || []).length ? [ 'DNS-серверы', w['dns-server'].join(', ') ] : null,
+					dev.mac ? [ 'MAC-адрес', dev.mac ] : null,
+					st.rx_bytes != null ? [ 'Скачано', bytes(st.rx_bytes) ] : null,
+					st.tx_bytes != null ? [ 'Отправлено', bytes(st.tx_bytes) ] : null
+				])
 			])
 		]);
 	},
@@ -295,27 +340,26 @@ return view.extend({
 		const h = this.history, W = 600, H = 150;
 		if (!this.chart) return;
 		const max = Math.max(1e6, ...h.map(p => Math.max(p.rx, p.tx))) * 1.15;
-		const x = i => (h.length < 2 ? 0 : i * W / (HISTORY - 1)) + (HISTORY - h.length) * W / (HISTORY - 1);
+		const x = i => h.length < 2 ? 0 : i * W / (h.length - 1);   /* пока точек мало — растягиваем на всю ширину */
 		const y = v => H - v / max * (H - 6);
 		const line = key => h.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p[key]).toFixed(1)).join(' ');
 		const area = h.length > 1 ? line('rx') + ' L' + x(h.length - 1).toFixed(1) + ' ' + H + ' L' + x(0).toFixed(1) + ' ' + H + ' Z' : '';
 		const grid = [0.25, 0.5, 0.75].map(f => svg('line', { x1: 0, x2: W, y1: H * f, y2: H * f, 'class': 'grid' }));
 
 		this.chart.innerHTML = '';
-		this.chart.appendChild(E('div', { 'class': 'bd-chart-max' }, [ bits(max / 1.15) ]));
 		this.chart.appendChild(svg('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none' }, grid.concat(h.length > 1 ? [
-			svg('path', { d: area, 'class': 'area' }),
+			svg('defs', {}, [ svg('linearGradient', { id: 'bd-fade', x1: 0, y1: 0, x2: 0, y2: 1 }, [
+				svg('stop', { offset: '0', 'stop-color': 'var(--a)', 'stop-opacity': '.28' }), svg('stop', { offset: '1', 'stop-color': 'var(--a)', 'stop-opacity': '0' }) ]) ]),
+			svg('path', { d: area, 'class': 'area', fill: 'url(#bd-fade)' }),
 			svg('path', { d: line('rx'), 'class': 'rx' }),
 			svg('path', { d: line('tx'), 'class': 'tx' })
 		] : [])));
-		this.chart.appendChild(E('div', { 'class': 'bd-chart-time' }, [
-			E('span', {}, [ h.length ? clock(h[0].t) : '' ]), E('span', {}, [ h.length ? clock(h[h.length - 1].t) : '' ])
-		]));
 
 		const p = h[h.length - 1];
-		if (p) {
-			this.rateDown.textContent = bits(p.rx);
-			this.rateUp.textContent = bits(p.tx);
+		if (p && this.speedDown) {
+			const big = Math.max(p.rx, p.tx), [ div, unit ] = big >= 1e9 ? [ 1e9, 'Гбит/с' ] : big >= 1e6 ? [ 1e6, 'Мбит/с' ] : [ 1e3, 'кбит/с' ];
+			const fmt = v => { const n = v / div; return (n >= 100 ? Math.round(n) : n.toFixed(1)).toString().replace('.', ','); };
+			[ [ this.speedDown, p.rx ], [ this.speedUp, p.tx ] ].forEach(([ el, v ]) => { el.textContent = fmt(v); el.appendChild(E('small', {}, [ unit ])); });
 		}
 	},
 
@@ -336,19 +380,20 @@ return view.extend({
 				blocks.push(E('div', { 'class': 'bd-wifi' }, [
 					E('span', { 'class': 'bd-wifi-ico' + (on ? ' on' : '') }, [ ico('wifi') ]),
 					E('div', { 'class': 'bd-wifi-main' }, [
-						E('div', { 'class': 'bd-wifi-name' }, [ cfg.ssid || i.ifname, sw ]),
+						E('div', { 'class': 'bd-wifi-name' }, [ E('span', { 'class': 'bd-wifi-ssid' }, [ cfg.ssid || i.ifname ]), sw ]),
 						E('div', { 'class': 'bd-sub' }, [
-							band + (i.iwinfo?.channel || r.config?.channel ? ' · канал ' + (i.iwinfo?.channel || r.config.channel) : '') +
-							(r.config?.htmode ? ' · ' + r.config.htmode.replace(/^[A-Z]+/, '') + ' МГц' : '') +
-							' · клиентов: ' + clients
+							[ band, (i.iwinfo?.channel || r.config?.channel) ? 'канал ' + (i.iwinfo?.channel || r.config.channel) : '',
+							  r.config?.htmode ? r.config.htmode.replace(/^[A-Z]+/, '') + ' МГц' : '' ].filter(x => x).join(', '),
+							E('span', { 'class': 'bd-wifi-cnt' }, [ on ? ', ' + plural(clients, 'устройство', 'устройства', 'устройств') : '' ])
 						])
 					]),
-					E('a', { 'class': 'bd-btn', 'href': L.url('admin/bobr/wifi') }, [ 'Настроить' ])
+					E('span', { 'class': 'bd-tag bd-wifi-tag', 'title': 'Подключено устройств' }, [ on ? plural(clients, 'устройство', 'устройства', 'устройств') : 'выключена' ])
 				]));
 			});
 		});
 
-		return card('Мои сети и Wi-Fi', blocks.length ? blocks : [ E('div', { 'class': 'bd-empty' }, [ 'Wi-Fi не найден' ]) ]);
+		return card('Мои сети и Wi-Fi', blocks.length ? blocks : [ E('div', { 'class': 'bd-empty' }, [ 'Wi-Fi не найден' ]) ],
+			E('a', { 'href': L.url('admin/bobr/wifi') }, [ 'Настроить' ]));
 	},
 
 	toggleWifi(section, on, ssid) {
@@ -395,11 +440,11 @@ return view.extend({
 		});
 		list.sort((a, b) => (b.wifi ? 1 : 0) - (a.wifi ? 1 : 0) || (b.signal || -999) - (a.signal || -999) || String(a.title).localeCompare(String(b.title)));
 
-		const rows = list.map(c => E('div', { 'class': 'bd-client', 'title': 'Нажмите, чтобы дать имя', 'click': () => this.rename(c) }, [
+		const rows = list.map(c => E('div', { 'class': 'bd-client', 'title': c.mac + (c.hint ? ' (' + c.hint + ')' : '') + ' — нажмите, чтобы дать имя', 'click': () => this.rename(c) }, [
 			E('span', { 'class': 'bd-client-ico' + (c.wifi ? ' wifi' : '') }, [ ico(c.wifi ? 'wifi' : 'cable') ]),
 			E('div', { 'class': 'bd-client-main' }, [
 				E('div', { 'class': 'bd-client-name' + (c.guess ? ' guess' : '') }, [ c.title ]),
-				E('div', { 'class': 'bd-sub' }, [ [ c.ip, c.hint, c.mac ].filter(x => x).join(' · ') ])
+				E('div', { 'class': 'bd-sub' }, [ c.ip || c.hint || c.mac ])
 			]),
 			E('div', { 'class': 'bd-client-link' }, c.wifi
 				? [ E('span', { 'class': 'bd-tag' }, [ c.band ]), signalBars(c.signal) ]
@@ -428,7 +473,7 @@ return view.extend({
 		};
 		input.addEventListener('keydown', ev => { if (ev.key == 'Enter') save(); });
 		ui.showModal('Имя устройства', [
-			E('p', {}, [ [ c.ip, c.mac ].filter(x => x).join(' · ') ]),
+			E('p', {}, [ (c.ip ? c.ip + ', ' : '') + 'MAC ' + c.mac ]),
 			input,
 			E('p', { 'class': 'bd-sub', 'style': 'margin-top:8px' }, [ 'Имя сохранится на роутере и будет видно в списках устройств. Пустое поле — убрать имя.' ]),
 			E('div', { 'class': 'right' }, [
@@ -467,7 +512,7 @@ return view.extend({
 
 		return card('О системе', [ kv([
 			[ 'Нагрузка', bar(load / 4, load.toFixed(2)) ],
-			[ 'Память', bar(m.total ? used / m.total : 0, Math.round(used / m.total * 100) + '% · ' + bytes(used) + ' из ' + bytes(m.total)) ],
+			[ 'Память', bar(m.total ? used / m.total : 0, Math.round(used / 1048576) + ' из ' + Math.round(m.total / 1048576) + ' МБ') ],
 			sw.total ? [ 'Swap', bar(swUsed / sw.total, Math.round(swUsed / sw.total * 100) + '% (' + bytes(swUsed) + ')') ] : null,
 			[ 'Время работы', duration(info.uptime) ],
 			[ 'Модель', board.model || '—' ],
@@ -495,11 +540,13 @@ return view.extend({
 				E('label', { 'class': 'bd-svc-state' }, [ E('i', { 'class': running ? 'on' : (known ? 'off' : 'none') }) ]),
 				E('div', { 'class': 'bd-svc-main' }, [
 					E('div', { 'class': 'bd-svc-name' }, [ s[1] ]),
-					E('div', { 'class': 'bd-sub ' + (running ? 'ok' : 'warn') }, [ running ? 'Работает' : (known ? 'Остановлена' : 'Не установлена') ])
+					E('div', { 'class': 'bd-svc-descr' }, [ s[2] + '. ',
+						s[0] == 'ssclash' ? E('a', { 'href': '%s//%s:9091/settings'.format(location.protocol, location.hostname), 'target': '_blank', 'rel': 'noopener' }, [ 'Открыть панель ', ico('ext', 'small') ]) : '' ])
 				]),
-				E('div', { 'class': 'bd-svc-descr' }, [ s[2],
-					s[0] == 'ssclash' ? E('a', { 'href': '%s//%s:9091/settings'.format(location.protocol, location.hostname), 'target': '_blank', 'rel': 'noopener' }, [ ' Открыть панель ', ico('ext', 'small') ]) : '' ]),
-				known ? btn : ''
+				E('div', { 'class': 'bd-svc-side' }, [
+					E('div', { 'class': 'bd-sub ' + (running ? 'ok' : 'warn') }, [ running ? 'Работает' : 'Остановлена' ]),
+					btn
+				])
 			]);
 		});
 
@@ -513,7 +560,8 @@ return view.extend({
 		const view = E('div', { 'class': 'bd' }, [
 			E('style', {}, [ CSS ]),
 			E('div', { 'class': 'bd-grid' }, [
-				E('div', { 'class': 'bd-col' }, [ this.renderInternet(ifaces, devices), this.renderClients(hints, leases, arp, assoc) ]),
+				this.renderInternet(ifaces, devices),
+				E('div', { 'class': 'bd-col' }, [ this.renderClients(hints, leases, arp, assoc) ]),
 				E('div', { 'class': 'bd-col' }, [ this.renderWifi(wireless, assoc), this.renderPorts(devices), this.renderSystem(info, board), this.renderServices(services) ])
 			])
 		]);
