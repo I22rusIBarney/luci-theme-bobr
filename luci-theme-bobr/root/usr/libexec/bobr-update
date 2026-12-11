@@ -4,6 +4,7 @@
 #   bobr-update apply <sha>  — в фоне скачать установщик этого коммита и выполнить; ход — в /tmp/bobr-update.log
 REPO="I22rusIBarney/luci-theme-bobr"
 STATE=/etc/bobr-theme.sha
+umask 022
 LOG=/tmp/bobr-update.log
 
 fetch() {

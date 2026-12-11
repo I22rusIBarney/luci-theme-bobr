@@ -12,6 +12,7 @@ if [ "$1" = "--remove" ]; then
   echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0
 fi
 [ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }
+umask 022
 mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d /usr/libexec
 cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 {#
@@ -3833,6 +3834,7 @@ cat > /usr/libexec/bobr-update <<'BOBR_EOF'
 #   bobr-update apply <sha>  — в фоне скачать установщик этого коммита и выполнить; ход — в /tmp/bobr-update.log
 REPO="I22rusIBarney/luci-theme-bobr"
 STATE=/etc/bobr-theme.sha
+umask 022
 LOG=/tmp/bobr-update.log
 
 fetch() {
@@ -5365,6 +5367,8 @@ AKrn/9/s+M/kANX1/zd8/e9/J2ogp3r+X9XW/0IBVMd/Fc3/IoDq+X9Vzf8sgOr5f5XN/ySA6vl/
 QmCC
 BOBR_B64
 bobr_check /www/luci-static/bobr/icon-512.png 49251
+chmod 755 /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr
+chmod 644 /usr/share/ucode/luci/template/themes/bobr/header.ut /usr/share/ucode/luci/template/themes/bobr/footer.ut /usr/share/ucode/luci/template/themes/bobr/sysauth.ut /www/luci-static/bobr/cascade.css /www/luci-static/bobr/names.js /www/luci-static/resources/menu-bobr.js /www/luci-static/resources/view/bobr/dashboard.js /www/luci-static/resources/view/bobr/wizard.js /www/luci-static/resources/view/bobr/wifi.js /www/luci-static/resources/view/bobr/internet.js /www/luci-static/resources/view/bobr/devices.js /www/luci-static/resources/bobr/common.js /www/luci-static/resources/bobr/oui.js /www/luci-static/resources/view/bobr/update.js /usr/share/luci/menu.d/luci-app-bobr-dashboard.json /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /www/luci-static/bobr/manifest.json
 chmod 755 /usr/libexec/bobr-update
 # Русский язык: перевод LuCI и всех установленных приложений luci-app-*
 bobr_ru() {
