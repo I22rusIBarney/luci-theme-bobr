@@ -117,7 +117,10 @@ input.bk-switch:checked::after { transform: translateX(18px) !important; }
 .bk-kv > div:nth-child(odd) { color: var(--m); }
 .bk-kv > div:nth-child(1), .bk-kv > div:nth-child(2) { border-top: 0; }
 .bk-more { color: var(--a) !important; cursor: pointer; font-size: 13.5px !important; font-weight: 550 !important; background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; height: auto !important; line-height: 1.4 !important; box-shadow: none !important; text-decoration: none !important; margin-top: 4px; }
-@media (max-width: 640px) { .bk-grid, .bk-seg { grid-template-columns: 1fr; grid-auto-flow: row; } .bk-card { padding: 18px 16px; } .bk-h1 { font-size: 22px; } }
+@media (max-width: 640px) { .bk-grid, .bk-seg { grid-template-columns: 1fr; grid-auto-flow: row; } .bk-card { padding: 18px 16px; } .bk-h1 { font-size: 22px; }
+	.bk-actions .bk-right { width: 100%; flex-direction: column-reverse; } .bk-actions .bk-right .bk-btn { width: 100%; } }
+.bk-btn { white-space: nowrap !important; text-align: center; }
+.bk-status .bk-ico { flex: 0 0 22px; }
 `;
 
 function svgIco(name) {
