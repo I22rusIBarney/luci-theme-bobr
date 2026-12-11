@@ -3797,7 +3797,7 @@ cat > /usr/share/luci/menu.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 	},
 	"admin/bobr": {
 		"title": "Простые настройки",
-		"order": 5,
+		"order": 15,
 		"action": {
 			"type": "firstchild"
 		}

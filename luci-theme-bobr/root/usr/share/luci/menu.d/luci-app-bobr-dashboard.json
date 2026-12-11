@@ -14,7 +14,7 @@
 	},
 	"admin/bobr": {
 		"title": "Простые настройки",
-		"order": 5,
+		"order": 15,
 		"action": {
 			"type": "firstchild"
 		}
