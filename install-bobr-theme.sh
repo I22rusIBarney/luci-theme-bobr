@@ -7,12 +7,12 @@ if [ "$1" = "--remove" ]; then
   uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci -q delete luci.themes.Bobr || true; uci commit luci
   rm -rf /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/menu-bobr.js \
          /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d/luci-app-bobr-dashboard.json \
-         /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /tmp/luci-*
+         /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /usr/libexec/bobr-update /etc/bobr-theme.sha /tmp/luci-*
   /etc/init.d/rpcd restart
   echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0
 fi
 [ -f /www/luci-static/bootstrap/cascade.css ] || { echo "Нет стандартной темы bootstrap: apk add luci-theme-bootstrap (на OpenWrt до 25.12: opkg install luci-theme-bootstrap)"; exit 1; }
-mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d
+mkdir -p /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/bobr /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d /usr/share/rpcd/acl.d /usr/libexec
 cat > /usr/share/ucode/luci/template/themes/bobr/header.ut <<'BOBR_EOF'
 {#
  Тема «Бобр» для LuCI (OpenWrt 23.05 – 25.12): боковое меню, карточки, светлая и тёмная версии.
@@ -1298,6 +1298,9 @@ body.bobr-blank .modal.login { width: min(400px, 92vw) !important; padding: 30px
 body.bobr-blank .modal.login h4 { font-size: 19px; text-align: center; margin-bottom: 14px; }
 body.bobr-blank .modal.login input { min-height: 44px; font-size: 15px; }
 body.bobr-blank .modal.login .btn, body.bobr-blank .modal.login .cbi-button { min-height: 46px; font-size: 15.5px; border-radius: 12px; }
+
+/* Точка «доступна новая версия темы» в меню */
+body.bobr .bobr-upd-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--b-accent); margin-left: 7px; vertical-align: middle; box-shadow: 0 0 0 3px var(--b-accent-soft); }
 BOBR_EOF
 cat > /www/luci-static/bobr/names.js <<'BOBR_EOF'
 /* Тема «Бобр»: понятные названия вместо технических терминов.
@@ -1594,6 +1597,7 @@ const SIMPLE = [
 		[ 'Пакеты', 'system/package-manager' ],
 		[ 'Пакеты', 'system/opkg' ],
 		[ 'Мастер настройки', 'bobr/wizard' ],
+		[ 'Обновление темы', 'bobr/update' ],
 		[ 'Журнал', 'status/logs' ],
 		[ 'Перезагрузка', 'system/reboot' ]
 	] }
@@ -1713,6 +1717,30 @@ return baseclass.extend({
 		return crumb;
 	},
 
+	/* Раз в сутки спросить у роутера, есть ли новая версия темы; если есть — синяя точка у «Обновление темы» */
+	markThemeUpdate(nav) {
+		let st = null;
+		try { st = JSON.parse(localStorage.getItem('bobr-upd') || 'null'); } catch (e) {}
+		const paint = avail => {
+			if (!avail) return;
+			nav.querySelectorAll('a[href$="bobr/update"]').forEach(a => {
+				a.appendChild(E('i', { 'class': 'bobr-upd-dot', 'title': 'Доступна новая версия темы' }));
+				const cat = a.closest('.side-cat');
+				if (cat) cat.querySelector('.side-head span')?.appendChild(E('i', { 'class': 'bobr-upd-dot' }));
+			});
+		};
+		if (st && Date.now() - st.t < 86400000) return paint(st.avail);
+		L.require('fs').then(fs => fs.exec('/usr/libexec/bobr-update', [ 'check' ])).then(r => {
+			const d = JSON.parse(r.stdout || '{}');
+			const c = Array.isArray(d.commits) ? d.commits : null;
+			if (!c) return;
+			const idx = d.installed ? c.findIndex(x => x.sha.indexOf(d.installed) == 0) : -1;
+			const avail = idx < 0 || c.slice(0, idx).some(x => !(x.parents && x.parents.length > 1));
+			try { localStorage.setItem('bobr-upd', JSON.stringify({ t: Date.now(), avail: avail })); } catch (e) {}
+			paint(avail);
+		}).catch(() => {});
+	},
+
 	renderSideMenu(modeNode, base) {
 		const nav = document.querySelector('#sidemenu'),
 		      bottom = document.querySelector('#sidebottom'),
@@ -1770,6 +1798,7 @@ return baseclass.extend({
 		});
 
 		nav.appendChild(ul);
+		this.markThemeUpdate(nav);
 
 		/* быстрые ссылки: панель SSClash, если он установлен на роутере */
 		ICONS._clash = 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4';
@@ -3606,6 +3635,151 @@ return baseclass.extend({
 	}
 });
 BOBR_EOF
+cat > /www/luci-static/resources/view/bobr/update.js <<'BOBR_EOF'
+'use strict';
+'require view';
+'require ui';
+'require fs';
+'require bobr.common as bk';
+
+/* «Обновление темы»: сверяет установленный коммит с веткой main на GitHub и ставит новую версию в один клик. */
+
+const CSS = `
+.bu-list { display: grid; gap: 2px; }
+.bu-item { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--ls); }
+.bu-item:first-child { border-top: 0; }
+.bu-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--a); margin-top: 6px; flex: 0 0 9px; }
+.bu-item.old .bu-dot { background: var(--l); }
+.bu-item b { display: block; font-weight: 600; font-size: 14px; line-height: 1.35; }
+.bu-item span { color: var(--m); font-size: 12.5px; }
+.bu-log { white-space: pre-wrap; font: 12px/1.45 var(--b-mono, ui-monospace, Menlo, monospace); background: var(--chip); border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow: auto; }
+`;
+
+function when(iso) {
+	try { return new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
+	catch (e) { return iso; }
+}
+
+return view.extend({
+	load() {
+		return L.resolveDefault(fs.exec('/usr/libexec/bobr-update', [ 'check' ]), {}).then(r => {
+			try { return JSON.parse(r.stdout || '{}'); } catch (e) { return {}; }
+		});
+	},
+
+	render(d) {
+		const commits = Array.isArray(d.commits) ? d.commits : null;
+		const cur = d.installed || '';
+		const latest = commits && commits[0];
+		const idx = commits ? commits.findIndex(c => cur && c.sha.indexOf(cur) == 0) : -1;
+		const newer = commits ? (idx > 0 ? commits.slice(0, idx) : idx < 0 ? commits : []) : [];
+		/* слияния PR в списке не показываем и не считаем — в них нет своих изменений */
+		const real = c => !(c.parents && c.parents.length > 1);
+		const newCount = newer.filter(real).length;
+		/* новее только слияния PR — по содержимому это та же версия */
+		const fresh = !!latest && (idx == 0 || (idx > 0 && newCount == 0));
+
+		try { localStorage.setItem('bobr-upd', JSON.stringify({ t: Date.now(), avail: !!(latest && !fresh) })); } catch (e) {}
+
+		let state;
+		if (!commits)
+			state = bk.status('err', 'Не удалось связаться с GitHub', 'Проверьте интернет на роутере и попробуйте позже.');
+		else if (fresh)
+			state = bk.status('ok', 'Установлена последняя версия', 'от ' + when(latest.commit.committer.date));
+		else if (!cur)
+			state = bk.status('info', 'Тема ставилась вручную — версия неизвестна', 'Можно поставить последнюю версию, дальше обновления будут отслеживаться.');
+		else
+			state = bk.status('info', 'Доступно обновление', idx > 0 ? 'Новых изменений: ' + newCount : 'Новых изменений: больше ' + commits.filter(real).length);
+
+		this.err = E('p', { 'class': 'bk-err' });
+		this.logBox = E('div', { 'class': 'bu-log', 'style': 'display:none' });
+		const btn = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'disabled': (latest && !fresh) ? null : '' }, [ fresh ? 'Обновлять нечего' : 'Обновить тему' ]);
+		if (latest) btn.addEventListener('click', ui.createHandlerFn(this, 'apply', latest.sha, btn));
+
+		const list = commits ? E('div', { 'class': 'bu-list' }, commits.filter(real).slice(0, 8).map((c, i) => E('div', { 'class': 'bu-item' + (newer.includes(c) ? '' : ' old') }, [
+			E('i', { 'class': 'bu-dot' }),
+			E('div', {}, [ E('b', {}, [ c.commit.message.split('\n')[0] ]), E('span', {}, [ when(c.commit.committer.date) + (cur && c.sha.indexOf(cur) == 0 ? ' · установлена' : '') ]) ])
+		]))) : '';
+
+		return bk.page('Обновление темы', 'Тема «Бобр» обновляется прямо с GitHub. Настройки роутера при этом не меняются.', [
+			E('style', {}, [ CSS ]),
+			bk.card('spark', 'Версия темы', '', [ state, this.logBox, this.err, E('div', { 'class': 'bk-actions' }, [ E('span'), E('div', { 'class': 'bk-right' }, [ btn ]) ]) ]),
+			commits ? bk.card('clock', 'Последние изменения', 'Синим отмечено то, чего у вас ещё нет.', [ list ]) : ''
+		]);
+	},
+
+	apply(sha, btn) {
+		btn.disabled = true;
+		this.err.textContent = '';
+		this.logBox.style.display = '';
+		this.logBox.textContent = 'Скачиваем и устанавливаем…';
+		return fs.exec('/usr/libexec/bobr-update', [ 'apply', sha ]).then(() => {
+			const until = Date.now() + 180000;
+			const tick = () => L.resolveDefault(fs.read('/tmp/bobr-update.log'), '').then(log => {
+				this.logBox.textContent = (log || 'Скачиваем и устанавливаем…').replace(/^start [0-9a-f]+\n?/, '');
+				this.logBox.scrollTop = this.logBox.scrollHeight;
+				if (/BOBR-OK/.test(log)) {
+					try { localStorage.removeItem('bobr-upd'); } catch (e) {}
+					this.logBox.textContent += '\nГотово. Страница перезагрузится…';
+					return setTimeout(() => location.reload(), 2500);
+				}
+				if (/BOBR-FAIL/.test(log)) { btn.disabled = false; this.err.textContent = 'Не получилось обновить — подробности выше.'; return; }
+				if (Date.now() > until) { btn.disabled = false; this.err.textContent = 'Обновление идёт слишком долго. Обновите страницу через минуту.'; return; }
+				setTimeout(tick, 2000);
+			});
+			setTimeout(tick, 2000);
+		}).catch(e => { btn.disabled = false; this.err.textContent = e.message; });
+	},
+
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
+});
+BOBR_EOF
+cat > /usr/libexec/bobr-update <<'BOBR_EOF'
+#!/bin/sh
+# Обновление темы «Бобр» с GitHub из веб-интерфейса.
+#   bobr-update check        — JSON: установленный коммит и последние коммиты ветки main
+#   bobr-update apply <sha>  — в фоне скачать установщик этого коммита и выполнить; ход — в /tmp/bobr-update.log
+REPO="I22rusIBarney/luci-theme-bobr"
+STATE=/etc/bobr-theme.sha
+LOG=/tmp/bobr-update.log
+
+fetch() {
+	wget -q -T 20 -O - "$1" 2>/dev/null || uclient-fetch -q -T 20 -O - "$1" 2>/dev/null
+}
+
+case "$1" in
+check)
+	cur=$(cat "$STATE" 2>/dev/null | tr -cd '0-9a-f')
+	commits=$(fetch "https://api.github.com/repos/$REPO/commits?sha=main&per_page=10")
+	case "$commits" in "["*) ;; *) commits=null ;; esac
+	printf '{"installed":"%s","commits":%s}\n' "$cur" "$commits"
+	;;
+apply)
+	sha=$(echo "$2" | tr -cd '0-9a-f')
+	[ ${#sha} -ge 7 ] || { echo "bad sha"; exit 1; }
+	echo "start $sha" > "$LOG"
+	(
+		if fetch "https://raw.githubusercontent.com/$REPO/$sha/install-bobr-theme.sh" > /tmp/bobr-install.sh && [ -s /tmp/bobr-install.sh ] && head -1 /tmp/bobr-install.sh | grep -q '^#!/bin/sh'; then
+			if sh /tmp/bobr-install.sh >> "$LOG" 2>&1; then
+				echo "$sha" > "$STATE"
+				echo "BOBR-OK" >> "$LOG"
+			else
+				echo "BOBR-FAIL установщик завершился с ошибкой" >> "$LOG"
+			fi
+		else
+			echo "BOBR-FAIL не удалось скачать установщик с GitHub" >> "$LOG"
+		fi
+		rm -f /tmp/bobr-install.sh
+	) </dev/null >/dev/null 2>&1 &
+	echo started
+	;;
+*)
+	echo "usage: $0 check | apply <sha>"; exit 1
+	;;
+esac
+BOBR_EOF
 cat > /usr/share/luci/menu.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 {
 	"admin/status/dashboard": {
@@ -3677,6 +3851,19 @@ cat > /usr/share/luci/menu.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 		"depends": {
 			"acl": [
 				"luci-app-bobr-wizard"
+			]
+		}
+	},
+	"admin/bobr/update": {
+		"title": "Обновление темы",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "bobr/update"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-update"
 			]
 		}
 	}
@@ -3810,6 +3997,26 @@ cat > /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json <<'BOBR_EOF'
 			"ubus": {
 				"luci": [
 					"setPassword"
+				]
+			}
+		}
+	},
+	"luci-app-bobr-update": {
+		"description": "Обновление темы «Бобр» с GitHub",
+		"read": {
+			"file": {
+				"/usr/libexec/bobr-update check": [
+					"exec"
+				],
+				"/tmp/bobr-update.log": [
+					"read"
+				]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/bobr-update apply *": [
+					"exec"
 				]
 			}
 		}
@@ -5068,6 +5275,7 @@ AKrn/9/s+M/kANX1/zd8/e9/J2ogp3r+X9XW/0IBVMd/Fc3/IoDq+X9Vzf8sgOr5f5XN/ySA6vl/
 QmCC
 BOBR_B64
 bobr_check /www/luci-static/bobr/icon-512.png 49251
+chmod 755 /usr/libexec/bobr-update
 # Русский язык: перевод LuCI и всех установленных приложений luci-app-*
 bobr_ru() {
   [ "$BOBR_NO_RU" = 1 ] && return 0

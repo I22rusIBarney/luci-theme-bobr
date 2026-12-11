@@ -70,5 +70,18 @@
 				"luci-app-bobr-wizard"
 			]
 		}
+	},
+	"admin/bobr/update": {
+		"title": "Обновление темы",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "bobr/update"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-bobr-update"
+			]
+		}
 	}
 }
