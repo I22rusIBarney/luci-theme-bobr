@@ -2609,7 +2609,7 @@ return view.extend({
 			st.radios = bk.radios();
 			this.writeWifi();
 			this.markDone();
-			return bk.applyWithDialog(() => bk.wifiHealthy(), 'Применяем настройки').catch(() => ({ ok: false }));
+			return bk.applyWithDialog(() => bk.wifiHealthy(true), 'Применяем настройки').catch(() => ({ ok: false }));
 		}).then(res => {
 			if (res && res.ok === false) {
 				this.nextBtn.disabled = false;
@@ -2679,6 +2679,7 @@ return view.extend({
 
 		/* Домашняя сеть */
 		f.on = bk.switchEl(on0);
+		f.on0 = on0;
 		f.ssid = bk.input(first.ssid);
 		f.key = bk.password(first.key, 'не меньше 8 символов', true);
 		f.split = bk.check('Отдельная сеть для 5 ГГц', split0);
@@ -2758,6 +2759,11 @@ return view.extend({
 		this.err.textContent = bad.join(' ');
 		if (bad.length) return;
 
+		/* Выключить весь Wi-Fi — только осознанно: спрашиваем, а если переключатель не трогали, сети не трогаем */
+		const wifiOff = !f.on.checked && f.on0;
+		if (wifiOff && !confirm('Выключить Wi-Fi полностью? Все устройства на Wi-Fi отключатся, вернуть его можно будет только по кабелю.'))
+			return;
+
 		radios.forEach(r => {
 			const b = f.bands[r.name];
 			let sid = r.iface?.['.name'];
@@ -2772,7 +2778,7 @@ return view.extend({
 			/* ширину трогаем, только если она уже была задана или её поменяли — иначе оставляем драйверу */
 			if (r.dev.htmode || b.w.value != b.w0) uci.set('wireless', r.name, 'htmode', b.w.value);
 			if (!uci.get('wireless', r.name, 'country')) uci.set('wireless', r.name, 'country', 'RU');
-			uci.set('wireless', sid, 'disabled', f.on.checked ? null : '1');
+			if (f.on.checked != f.on0 || !r.iface) uci.set('wireless', sid, 'disabled', f.on.checked ? null : '1');
 			uci.set('wireless', sid, 'ssid', split && r.band == '5 ГГц' ? n5 : n);
 			uci.set('wireless', sid, 'encryption', f.enc.value);
 			uci.set('wireless', sid, 'key', k);
@@ -2781,7 +2787,7 @@ return view.extend({
 
 		this.saveGuest(gn, gk);
 
-		return bk.applyWithDialog(() => bk.wifiHealthy(), 'Применяем настройки Wi-Fi').then(res => {
+		return bk.applyWithDialog(() => bk.wifiHealthy(!wifiOff), 'Применяем настройки Wi-Fi').then(res => {
 			if (res.ok) {
 				ui.addNotification(null, E('p', {}, [ 'Готово, Wi-Fi работает с новыми настройками.' ]), 'info');
 				setTimeout(() => location.reload(), 1200);
@@ -3407,16 +3413,23 @@ return baseclass.extend({
 	},
 
 	/* Wi-Fi в порядке: каждый включённый радиомодуль поднялся, у каждой включённой сети есть интерфейс */
-	wifiHealthy() {
+	/* needOne: хотя бы одна сеть должна реально работать — иначе «всё выключено» сочтётся за порядок */
+	wifiHealthy(needOne) {
 		return callWifiStatus().then(st => {
 			const radios = Object.keys(st || {});
 			if (!radios.length) return true;
-			return radios.every(r => {
+			let live = 0;
+			const ok = radios.every(r => {
 				const x = st[r];
 				if (x.disabled || x.config?.disabled) return true;
 				if (!x.up || x.pending) return false;
-				return (x.interfaces || []).every(i => i.config?.disabled || i.ifname);
+				return (x.interfaces || []).every(i => {
+					if (i.config?.disabled) return true;
+					if (i.ifname) live++;
+					return !!i.ifname;
+				});
 			});
+			return ok && (!needOne || live > 0);
 		});
 	},
 

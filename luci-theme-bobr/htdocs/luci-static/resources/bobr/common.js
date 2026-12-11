@@ -293,16 +293,23 @@ return baseclass.extend({
 	},
 
 	/* Wi-Fi в порядке: каждый включённый радиомодуль поднялся, у каждой включённой сети есть интерфейс */
-	wifiHealthy() {
+	/* needOne: хотя бы одна сеть должна реально работать — иначе «всё выключено» сочтётся за порядок */
+	wifiHealthy(needOne) {
 		return callWifiStatus().then(st => {
 			const radios = Object.keys(st || {});
 			if (!radios.length) return true;
-			return radios.every(r => {
+			let live = 0;
+			const ok = radios.every(r => {
 				const x = st[r];
 				if (x.disabled || x.config?.disabled) return true;
 				if (!x.up || x.pending) return false;
-				return (x.interfaces || []).every(i => i.config?.disabled || i.ifname);
+				return (x.interfaces || []).every(i => {
+					if (i.config?.disabled) return true;
+					if (i.ifname) live++;
+					return !!i.ifname;
+				});
 			});
+			return ok && (!needOne || live > 0);
 		});
 	},
 

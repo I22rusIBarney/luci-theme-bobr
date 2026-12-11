@@ -357,7 +357,7 @@ return view.extend({
 			st.radios = bk.radios();
 			this.writeWifi();
 			this.markDone();
-			return bk.applyWithDialog(() => bk.wifiHealthy(), 'Применяем настройки').catch(() => ({ ok: false }));
+			return bk.applyWithDialog(() => bk.wifiHealthy(true), 'Применяем настройки').catch(() => ({ ok: false }));
 		}).then(res => {
 			if (res && res.ok === false) {
 				this.nextBtn.disabled = false;
