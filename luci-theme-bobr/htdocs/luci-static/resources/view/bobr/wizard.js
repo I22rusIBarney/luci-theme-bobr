@@ -19,7 +19,7 @@ const CSS = `
 .bw-steps { display: flex; gap: 6px; margin: 0 0 22px; }
 .bw-steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--l); transition: background .3s; }
 .bw-steps i.on { background: var(--a); }
-.bw-stepname { color: var(--m); font-size: 13px; margin: 0 0 4px; font-weight: 550; letter-spacing: .02em; }
+.bw-stepname { color: var(--m); font-size: 13px; margin: 0 0 4px; font-weight: 550; }
 .bw-hero { text-align: center; padding: 34px 24px 28px; }
 .bw-hero .bw-logo { width: 72px; height: 72px; border-radius: 22px; margin: 0 auto 18px; background: linear-gradient(135deg, var(--a), #6aa1ff); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px color-mix(in srgb, var(--a) 35%, transparent); }
 .bw-hero .bw-logo .bk-ico { width: 38px; height: 38px; stroke-width: 2; }
@@ -90,7 +90,7 @@ return view.extend({
 		this.err = E('p', { 'class': 'bk-err' });
 		const frame = E('div', {}, [
 			E('div', { 'class': 'bw-steps' }, STEPS.map((s, i) => E('i', { 'class': i <= n ? 'on' : '' }))),
-			E('p', { 'class': 'bw-stepname' }, [ 'Шаг ' + (n + 1) + ' из ' + STEPS.length + ' · ' + STEPS[n] ])
+			E('p', { 'class': 'bw-stepname' }, [ 'Шаг ' + (n + 1) + ' из ' + STEPS.length ])
 		]);
 		frame.appendChild(build.call(this));
 		this.stage.appendChild(frame);
@@ -117,7 +117,7 @@ return view.extend({
 		return E('div', { 'class': 'bk-card bw-hero' }, [
 			E('div', { 'class': 'bw-logo' }, [ bk.ico('wifi') ]),
 			E('h2', {}, [ 'Добро пожаловать' ]),
-			E('p', {}, [ 'Настроим ' + model + ' за пару минут: пароль, интернет и Wi-Fi. Ничего технического — только то, что нужно для работы.' ]),
+			E('p', {}, [ 'Настроим ' + model + ' за пару минут: пароль, интернет и Wi-Fi.' ]),
 			start, E('div', { 'style': 'margin-top:10px' }, [ skip ])
 		]);
 	},
