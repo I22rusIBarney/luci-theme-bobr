@@ -7,7 +7,7 @@ if [ "$1" = "--remove" ]; then
   uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci -q delete luci.themes.Bobr || true; uci commit luci
   rm -rf /usr/share/ucode/luci/template/themes/bobr /www/luci-static/bobr /www/luci-static/resources/menu-bobr.js \
          /www/luci-static/resources/view/bobr /www/luci-static/resources/bobr /usr/share/luci/menu.d/luci-app-bobr-dashboard.json \
-         /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /usr/libexec/bobr-update /etc/bobr-theme.sha /tmp/luci-*
+         /usr/share/rpcd/acl.d/luci-app-bobr-dashboard.json /usr/libexec/bobr-update /etc/bobr-theme.sha /etc/bobr-ru-skip /tmp/luci-*
   /etc/init.d/rpcd restart
   echo "Тема и Панель удалены, включена стандартная тема. Обновите страницу роутера."; exit 0
 fi
@@ -5374,16 +5374,21 @@ bobr_ru() {
   elif command -v opkg >/dev/null 2>&1; then
     bobr_add() { opkg install "$1" >/dev/null 2>&1; }; bobr_list() { opkg list-installed 2>/dev/null | cut -d" " -f1; }; bobr_upd() { opkg update >/dev/null 2>&1; }
   else return 0; fi
+  have=$(bobr_list); need=""
+  for p in luci-i18n-base-ru $(echo "$have" | sed -nE "s/^luci-app-(.+)$/luci-i18n-\1-ru/p" | sort -u); do
+    echo "$have" | grep -qx "$p" || grep -qx "$p" /etc/bobr-ru-skip 2>/dev/null || need="$need $p"
+  done
+  case "$(uci -q get luci.main.lang)" in ""|auto) uci set luci.main.lang=ru ;; esac
+  if [ -z "$need" ]; then echo "Русский язык уже установлен."; return 0; fi
   echo "Ставлю русский язык (нужен интернет на роутере)..."
   if ! bobr_upd; then
     echo "    Нет доступа к репозиторию OpenWrt: русский язык не установлен. Тема работает, запустите установщик ещё раз, когда появится интернет."
     return 0
   fi
-  ok=""; for p in luci-i18n-base-ru $(bobr_list | sed -nE "s/^luci-app-(.+)$/luci-i18n-\1-ru/p" | sort -u); do
-    bobr_add "$p" && ok="$ok ${p#luci-i18n-}"
+  ok=""; for p in $need; do
+    if bobr_add "$p"; then ok="$ok ${p#luci-i18n-}"; else echo "$p" >> /etc/bobr-ru-skip; fi
   done
-  uci set luci.main.lang=ru
-  echo "    Русский язык включён:${ok:- нет пакетов}" | sed "s/-ru//g"
+  if [ -n "$ok" ]; then echo "    Русский язык добавлен:$ok" | sed "s/-ru//g"; else echo "    Для новых приложений перевода в репозитории нет."; fi
 }
 bobr_ru || true
 uci set luci.themes.Bobr=/luci-static/bobr
