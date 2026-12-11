@@ -71,6 +71,7 @@ const CSS = `
 .bk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
 .bk-field label { display: block; font-size: 13px; color: var(--m); margin-bottom: 6px; font-weight: 500; }
 .bk-field input[type=text], .bk-field input[type=password], .bk-field select { width: 100% !important; box-sizing: border-box; min-height: 42px; border-radius: 10px !important; font-size: 15px; }
+.bk > p.bk-note { color: var(--m); font-size: 13px; line-height: 1.45; margin: 2px 2px 14px; max-width: 62ch; }
 .bk-field .bk-note { color: var(--m); font-size: 12.5px; margin-top: 6px; line-height: 1.4; }
 .bk-pass { position: relative; }
 .bk-pass input { padding-right: 44px !important; }
@@ -103,6 +104,7 @@ input.bk-switch:checked::after { transform: translateX(18px) !important; }
 .bk-btn.link { border-color: transparent !important; color: var(--m) !important; padding: 0 8px !important; }
 .bk-btn[disabled] { opacity: .55; cursor: default; }
 .bk-err { color: var(--err); font-size: 13.5px; margin: 6px 0 0; min-height: 1em; line-height: 1.4; }
+.bk-err:empty { display: none; }
 .bk-status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--chip); font-size: 14.5px; }
 .bk-status.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .bk-status.err { background: color-mix(in srgb, var(--err) 12%, transparent); color: var(--err); }
@@ -373,6 +375,16 @@ return baseclass.extend({
 			return new Promise(r => setTimeout(r, 2000)).then(step);
 		}, () => Date.now() > until ? false : new Promise(r => setTimeout(r, 2000)).then(step));
 		return step();
+	},
+
+	plural(n, one, few, many) {
+		const m10 = n % 10, m100 = n % 100;
+		return n + ' ' + (m10 == 1 && m100 != 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many);
+	},
+
+	/* Уровень сигнала словами: -55 дБм и сильнее — отличный и т. д. */
+	signalWord(dbm) {
+		return dbm >= -55 ? 'отличный сигнал' : dbm >= -67 ? 'хороший сигнал' : dbm >= -75 ? 'средний сигнал' : 'слабый сигнал';
 	},
 
 	uptime(sec) {

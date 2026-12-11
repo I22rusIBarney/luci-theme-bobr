@@ -87,9 +87,9 @@ return view.extend({
 			const more = E('div', { 'class': 'bk-grid', 'style': 'display:none;margin-top:12px' }, [ bk.field('Канал', chSel, r.band == '2,4 ГГц' ? 'Лучше 1, 6 или 11 — они не мешают друг другу.' : 'Лучше 36–48: их видят все устройства. DFS-каналы сначала минуту проверяют радары.'), bk.field('Ширина канала', wSel) ]);
 			const link = E('button', { 'type': 'button', 'class': 'bk-more' }, [ 'Канал и ширина' ]);
 			link.addEventListener('click', () => { more.style.display = more.style.display ? '' : 'none'; });
-			const sub = r.dev.disabled == '1' ? 'Выключен' : [ ch ? 'канал ' + ch : null, li.clients != null ? 'устройств: ' + li.clients : null ].filter(x => x).join(' · ') || 'Включён';
+			const sub = r.dev.disabled == '1' ? 'выключен' : [ ch ? 'канал ' + ch : null, li.clients != null ? bk.plural(li.clients, 'устройство', 'устройства', 'устройств') : null ].filter(x => x).join(', ') || 'включён';
 			return E('div', { 'class': 'bk-row', 'style': 'flex-wrap:wrap;row-gap:0' }, [
-				E('div', { 'class': 'bk-row-main' }, [ E('b', {}, [ 'Wi-Fi ' + r.band ]), E('span', {}, [ (r.band == '2,4 ГГц' ? 'Дальше бьёт, для умных устройств · ' : 'Быстрее рядом с роутером · ') + sub ]), E('div', {}, [ link ]) ]),
+				E('div', { 'class': 'bk-row-main' }, [ E('b', {}, [ 'Wi-Fi ' + r.band ]), E('span', {}, [ (r.band == '2,4 ГГц' ? 'Дальше бьёт, подходит умным устройствам. ' : 'Быстрее рядом с роутером. ') + sub[0].toUpperCase() + sub.slice(1) + '.' ]), E('div', {}, [ link ]) ]),
 				sw, E('div', { 'style': 'flex-basis:100%' }, [ more ])
 			]);
 		});
@@ -109,8 +109,9 @@ return view.extend({
 		this.err = E('p', { 'class': 'bk-err' });
 		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);
 
-		return bk.page('Мои сети и Wi-Fi', 'Защита от ошибок: если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Меняете имя или пароль, сидя на Wi-Fi, — переподключитесь к сети за это время.', [
+		return bk.page('Мои сети и Wi-Fi', 'Имя и пароль сети, диапазоны и гостевой доступ.', [
 			home, bands, guest, this.err,
+			E('p', { 'class': 'bk-note' }, [ 'Если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Поменяли имя или пароль, сидя на Wi-Fi, — подключитесь к сети заново за это время.' ]),
 			E('div', { 'class': 'bk-actions' }, [ E('a', { 'class': 'bk-more', 'href': L.url('admin/network/wireless') }, [ 'Расширенные настройки Wi-Fi' ]), E('div', { 'class': 'bk-right' }, [ save ]) ])
 		]);
 	},

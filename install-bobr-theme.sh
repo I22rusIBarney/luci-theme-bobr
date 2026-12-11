@@ -2491,7 +2491,7 @@ const CSS = `
 .bw-steps { display: flex; gap: 6px; margin: 0 0 22px; }
 .bw-steps i { flex: 1; height: 4px; border-radius: 4px; background: var(--l); transition: background .3s; }
 .bw-steps i.on { background: var(--a); }
-.bw-stepname { color: var(--m); font-size: 13px; margin: 0 0 4px; font-weight: 550; letter-spacing: .02em; }
+.bw-stepname { color: var(--m); font-size: 13px; margin: 0 0 4px; font-weight: 550; }
 .bw-hero { text-align: center; padding: 34px 24px 28px; }
 .bw-hero .bw-logo { width: 72px; height: 72px; border-radius: 22px; margin: 0 auto 18px; background: linear-gradient(135deg, var(--a), #6aa1ff); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px color-mix(in srgb, var(--a) 35%, transparent); }
 .bw-hero .bw-logo .bk-ico { width: 38px; height: 38px; stroke-width: 2; }
@@ -2562,7 +2562,7 @@ return view.extend({
 		this.err = E('p', { 'class': 'bk-err' });
 		const frame = E('div', {}, [
 			E('div', { 'class': 'bw-steps' }, STEPS.map((s, i) => E('i', { 'class': i <= n ? 'on' : '' }))),
-			E('p', { 'class': 'bw-stepname' }, [ 'Шаг ' + (n + 1) + ' из ' + STEPS.length + ' · ' + STEPS[n] ])
+			E('p', { 'class': 'bw-stepname' }, [ 'Шаг ' + (n + 1) + ' из ' + STEPS.length ])
 		]);
 		frame.appendChild(build.call(this));
 		this.stage.appendChild(frame);
@@ -2589,7 +2589,7 @@ return view.extend({
 		return E('div', { 'class': 'bk-card bw-hero' }, [
 			E('div', { 'class': 'bw-logo' }, [ bk.ico('wifi') ]),
 			E('h2', {}, [ 'Добро пожаловать' ]),
-			E('p', {}, [ 'Настроим ' + model + ' за пару минут: пароль, интернет и Wi-Fi. Ничего технического — только то, что нужно для работы.' ]),
+			E('p', {}, [ 'Настроим ' + model + ' за пару минут: пароль, интернет и Wi-Fi.' ]),
 			start, E('div', { 'style': 'margin-top:10px' }, [ skip ])
 		]);
 	},
@@ -2940,9 +2940,9 @@ return view.extend({
 			const more = E('div', { 'class': 'bk-grid', 'style': 'display:none;margin-top:12px' }, [ bk.field('Канал', chSel, r.band == '2,4 ГГц' ? 'Лучше 1, 6 или 11 — они не мешают друг другу.' : 'Лучше 36–48: их видят все устройства. DFS-каналы сначала минуту проверяют радары.'), bk.field('Ширина канала', wSel) ]);
 			const link = E('button', { 'type': 'button', 'class': 'bk-more' }, [ 'Канал и ширина' ]);
 			link.addEventListener('click', () => { more.style.display = more.style.display ? '' : 'none'; });
-			const sub = r.dev.disabled == '1' ? 'Выключен' : [ ch ? 'канал ' + ch : null, li.clients != null ? 'устройств: ' + li.clients : null ].filter(x => x).join(' · ') || 'Включён';
+			const sub = r.dev.disabled == '1' ? 'выключен' : [ ch ? 'канал ' + ch : null, li.clients != null ? bk.plural(li.clients, 'устройство', 'устройства', 'устройств') : null ].filter(x => x).join(', ') || 'включён';
 			return E('div', { 'class': 'bk-row', 'style': 'flex-wrap:wrap;row-gap:0' }, [
-				E('div', { 'class': 'bk-row-main' }, [ E('b', {}, [ 'Wi-Fi ' + r.band ]), E('span', {}, [ (r.band == '2,4 ГГц' ? 'Дальше бьёт, для умных устройств · ' : 'Быстрее рядом с роутером · ') + sub ]), E('div', {}, [ link ]) ]),
+				E('div', { 'class': 'bk-row-main' }, [ E('b', {}, [ 'Wi-Fi ' + r.band ]), E('span', {}, [ (r.band == '2,4 ГГц' ? 'Дальше бьёт, подходит умным устройствам. ' : 'Быстрее рядом с роутером. ') + sub[0].toUpperCase() + sub.slice(1) + '.' ]), E('div', {}, [ link ]) ]),
 				sw, E('div', { 'style': 'flex-basis:100%' }, [ more ])
 			]);
 		});
@@ -2962,8 +2962,9 @@ return view.extend({
 		this.err = E('p', { 'class': 'bk-err' });
 		const save = E('button', { 'class': 'bk-btn primary', 'type': 'button', 'click': ui.createHandlerFn(this, 'save') }, [ 'Сохранить' ]);
 
-		return bk.page('Мои сети и Wi-Fi', 'Защита от ошибок: если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Меняете имя или пароль, сидя на Wi-Fi, — переподключитесь к сети за это время.', [
+		return bk.page('Мои сети и Wi-Fi', 'Имя и пароль сети, диапазоны и гостевой доступ.', [
 			home, bands, guest, this.err,
+			E('p', { 'class': 'bk-note' }, [ 'Если после сохранения Wi-Fi не заработает, роутер сам вернёт прежние настройки через полторы минуты. Поменяли имя или пароль, сидя на Wi-Fi, — подключитесь к сети заново за это время.' ]),
 			E('div', { 'class': 'bk-actions' }, [ E('a', { 'class': 'bk-more', 'href': L.url('admin/network/wireless') }, [ 'Расширенные настройки Wi-Fi' ]), E('div', { 'class': 'bk-right' }, [ save ]) ])
 		]);
 	},
@@ -3282,11 +3283,11 @@ return view.extend({
 			return this.box.appendChild(E('div', { 'class': 'bk-card', 'style': 'text-align:center;color:var(--m)' }, [ 'Пока никого нет' ]));
 		items.forEach(x => {
 			const how = x.wifi ? (x.guest ? 'Гостевой Wi-Fi ' : 'Wi-Fi ') + (x.wifi == 'Wi-Fi' ? '' : x.wifi) : 'Кабель';
-			const row = E('div', { 'class': 'bd2-item' + (x.online ? ' on' : ''), 'style': 'cursor:pointer' }, [
+			const row = E('div', { 'class': 'bd2-item' + (x.online ? ' on' : ''), 'style': 'cursor:pointer', 'title': x.mac + (x.signal ? ', ' + x.signal + ' дБм' : '') }, [
 				E('span', { 'class': 'bd2-ico' }, [ bk.ico(x.wifi ? 'device' : 'laptop') ]),
 				E('div', { 'class': 'bd2-main' }, [
 					E('div', { 'class': 'bd2-name' }, [ x.label || (x.name && x.name != '*' ? x.name : oui.guess(x.mac)), x.pinned ? E('span', { 'class': 'bd2-pin' }, [ 'постоянный IP' ]) : '' ]),
-					E('div', { 'class': 'bd2-meta' }, [ [ x.online ? how : 'не в сети', x.ip, x.signal ? x.signal + ' дБм' : null, x.mac ].filter(v => v).join(' · ') ])
+					E('div', { 'class': 'bd2-meta' }, [ [ x.online ? how.trim() + (x.signal ? ', ' + bk.signalWord(x.signal) : '') : 'не в сети', x.ip ].filter(v => v).join(', ') ])
 				])
 			]);
 			row.addEventListener('click', () => this.edit(x));
@@ -3306,7 +3307,7 @@ return view.extend({
 		ui.showModal('Устройство', [
 			bk.style(),
 			E('div', { 'class': 'bk', 'style': 'margin:0' }, [
-				E('p', { 'style': 'color:var(--b-muted);margin:0 0 14px' }, [ x.mac ]),
+				E('p', { 'style': 'color:var(--b-muted);margin:0 0 14px' }, [ 'MAC ' + x.mac + (x.signal ? ', сигнал ' + x.signal + ' дБм' : '') ]),
 				E('div', { 'style': 'display:grid;gap:14px' }, [ bk.field('Имя', name, 'Латиница, цифры и дефис — так его увидят другие устройства в сети.'), pin, ipBox ]),
 				err,
 				E('div', { 'class': 'bk-actions' }, [
@@ -3417,6 +3418,7 @@ const CSS = `
 .bk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
 .bk-field label { display: block; font-size: 13px; color: var(--m); margin-bottom: 6px; font-weight: 500; }
 .bk-field input[type=text], .bk-field input[type=password], .bk-field select { width: 100% !important; box-sizing: border-box; min-height: 42px; border-radius: 10px !important; font-size: 15px; }
+.bk > p.bk-note { color: var(--m); font-size: 13px; line-height: 1.45; margin: 2px 2px 14px; max-width: 62ch; }
 .bk-field .bk-note { color: var(--m); font-size: 12.5px; margin-top: 6px; line-height: 1.4; }
 .bk-pass { position: relative; }
 .bk-pass input { padding-right: 44px !important; }
@@ -3449,6 +3451,7 @@ input.bk-switch:checked::after { transform: translateX(18px) !important; }
 .bk-btn.link { border-color: transparent !important; color: var(--m) !important; padding: 0 8px !important; }
 .bk-btn[disabled] { opacity: .55; cursor: default; }
 .bk-err { color: var(--err); font-size: 13.5px; margin: 6px 0 0; min-height: 1em; line-height: 1.4; }
+.bk-err:empty { display: none; }
 .bk-status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--chip); font-size: 14.5px; }
 .bk-status.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .bk-status.err { background: color-mix(in srgb, var(--err) 12%, transparent); color: var(--err); }
@@ -3721,6 +3724,16 @@ return baseclass.extend({
 		return step();
 	},
 
+	plural(n, one, few, many) {
+		const m10 = n % 10, m100 = n % 100;
+		return n + ' ' + (m10 == 1 && m100 != 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many);
+	},
+
+	/* Уровень сигнала словами: -55 дБм и сильнее — отличный и т. д. */
+	signalWord(dbm) {
+		return dbm >= -55 ? 'отличный сигнал' : dbm >= -67 ? 'хороший сигнал' : dbm >= -75 ? 'средний сигнал' : 'слабый сигнал';
+	},
+
 	uptime(sec) {
 		sec = +sec || 0;
 		const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60;
@@ -3838,7 +3851,7 @@ return view.extend({
 
 		return bk.page('Обновление темы', 'Тема «Бобр» обновляется прямо с GitHub. Настройки роутера при этом не меняются.', [
 			E('style', {}, [ CSS ]),
-			bk.card('spark', 'Версия темы', '', [ state, this.logBox, this.err, E('div', { 'class': 'bk-actions' }, [ E('span'), E('div', { 'class': 'bk-right' }, [ btn ]) ]) ]),
+			bk.card('check', 'Версия темы', '', [ state, this.logBox, this.err, E('div', { 'class': 'bk-actions' }, [ E('span'), E('div', { 'class': 'bk-right' }, [ btn ]) ]) ]),
 			commits ? bk.card('clock', 'Последние изменения', 'Синим отмечено то, чего у вас ещё нет.', [ list ]) : ''
 		]);
 	},

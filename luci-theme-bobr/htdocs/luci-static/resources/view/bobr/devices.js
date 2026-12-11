@@ -81,11 +81,11 @@ return view.extend({
 			return this.box.appendChild(E('div', { 'class': 'bk-card', 'style': 'text-align:center;color:var(--m)' }, [ 'Пока никого нет' ]));
 		items.forEach(x => {
 			const how = x.wifi ? (x.guest ? 'Гостевой Wi-Fi ' : 'Wi-Fi ') + (x.wifi == 'Wi-Fi' ? '' : x.wifi) : 'Кабель';
-			const row = E('div', { 'class': 'bd2-item' + (x.online ? ' on' : ''), 'style': 'cursor:pointer' }, [
+			const row = E('div', { 'class': 'bd2-item' + (x.online ? ' on' : ''), 'style': 'cursor:pointer', 'title': x.mac + (x.signal ? ', ' + x.signal + ' дБм' : '') }, [
 				E('span', { 'class': 'bd2-ico' }, [ bk.ico(x.wifi ? 'device' : 'laptop') ]),
 				E('div', { 'class': 'bd2-main' }, [
 					E('div', { 'class': 'bd2-name' }, [ x.label || (x.name && x.name != '*' ? x.name : oui.guess(x.mac)), x.pinned ? E('span', { 'class': 'bd2-pin' }, [ 'постоянный IP' ]) : '' ]),
-					E('div', { 'class': 'bd2-meta' }, [ [ x.online ? how : 'не в сети', x.ip, x.signal ? x.signal + ' дБм' : null, x.mac ].filter(v => v).join(' · ') ])
+					E('div', { 'class': 'bd2-meta' }, [ [ x.online ? how.trim() + (x.signal ? ', ' + bk.signalWord(x.signal) : '') : 'не в сети', x.ip ].filter(v => v).join(', ') ])
 				])
 			]);
 			row.addEventListener('click', () => this.edit(x));
@@ -105,7 +105,7 @@ return view.extend({
 		ui.showModal('Устройство', [
 			bk.style(),
 			E('div', { 'class': 'bk', 'style': 'margin:0' }, [
-				E('p', { 'style': 'color:var(--b-muted);margin:0 0 14px' }, [ x.mac ]),
+				E('p', { 'style': 'color:var(--b-muted);margin:0 0 14px' }, [ 'MAC ' + x.mac + (x.signal ? ', сигнал ' + x.signal + ' дБм' : '') ]),
 				E('div', { 'style': 'display:grid;gap:14px' }, [ bk.field('Имя', name, 'Латиница, цифры и дефис — так его увидят другие устройства в сети.'), pin, ipBox ]),
 				err,
 				E('div', { 'class': 'bk-actions' }, [
