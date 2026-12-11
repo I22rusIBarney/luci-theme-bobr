@@ -5,6 +5,7 @@
 'require rpc';
 'require poll';
 'require bobr.common as bk';
+'require bobr.oui as oui';
 
 /* «Список устройств» в духе Keenetic: кто подключён, как и с каким адресом.
  * Устройству можно дать понятное имя и закрепить за ним постоянный IP. */
@@ -83,7 +84,7 @@ return view.extend({
 			const row = E('div', { 'class': 'bd2-item' + (x.online ? ' on' : ''), 'style': 'cursor:pointer' }, [
 				E('span', { 'class': 'bd2-ico' }, [ bk.ico(x.wifi ? 'device' : 'laptop') ]),
 				E('div', { 'class': 'bd2-main' }, [
-					E('div', { 'class': 'bd2-name' }, [ x.label || x.name || 'Без имени', x.pinned ? E('span', { 'class': 'bd2-pin' }, [ 'постоянный IP' ]) : '' ]),
+					E('div', { 'class': 'bd2-name' }, [ x.label || (x.name && x.name != '*' ? x.name : oui.guess(x.mac)), x.pinned ? E('span', { 'class': 'bd2-pin' }, [ 'постоянный IP' ]) : '' ]),
 					E('div', { 'class': 'bd2-meta' }, [ [ x.online ? how : 'не в сети', x.ip, x.signal ? x.signal + ' дБм' : null, x.mac ].filter(v => v).join(' · ') ])
 				])
 			]);
@@ -93,7 +94,7 @@ return view.extend({
 	},
 
 	edit(x) {
-		const name = bk.input(x.label || x.name || '', 'например, Телевизор');
+		const name = bk.input(x.label || (x.name != '*' && x.name) || '', 'например, Телевизор');
 		const pin = bk.check('Всегда выдавать этот IP-адрес', !!x.pinned);
 		const ip = bk.input(x.pinned || x.ip || '');
 		const ipBox = bk.field('IP-адрес', ip, 'Пригодится для проброса портов и правил. Должен быть из вашей сети, например ' + (x.ip || '192.168.1.50') + '.');

@@ -11,6 +11,7 @@ files = [
  ("/www/luci-static/resources/view/bobr/internet.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/internet.js"),
  ("/www/luci-static/resources/view/bobr/devices.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/devices.js"),
  ("/www/luci-static/resources/bobr/common.js", "luci-theme-bobr/htdocs/luci-static/resources/bobr/common.js"),
+ ("/www/luci-static/resources/bobr/oui.js", "luci-theme-bobr/htdocs/luci-static/resources/bobr/oui.js"),
  ("/www/luci-static/resources/view/bobr/update.js", "luci-theme-bobr/htdocs/luci-static/resources/view/bobr/update.js"),
  ("/usr/libexec/bobr-update", "luci-theme-bobr/root/usr/libexec/bobr-update"),
  ("/usr/share/luci/menu.d/luci-app-bobr-dashboard.json", "luci-theme-bobr/root/usr/share/luci/menu.d/luci-app-bobr-dashboard.json"),

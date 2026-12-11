@@ -5,6 +5,8 @@
 'require uci';
 'require ui';
 'require fs';
+'require bobr.common as bk';
+'require bobr.oui as oui';
 
 /* Панель в духе Keenetic для темы «Бобр»: интернет с графиком, Wi-Fi, устройства, порты, система, службы. */
 
@@ -72,13 +74,16 @@ const CSS = `
 .bd-wifi-ico.on { background: var(--as); color: var(--a); }
 .bd-wifi-main, .bd-client-main, .bd-svc-main { flex: 1; min-width: 0; }
 .bd-wifi-name { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.bd-switch { appearance: none; -webkit-appearance: none; width: 38px !important; height: 22px !important; min-height: 0 !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 999px !important;
-	background: var(--l) !important; position: relative; cursor: pointer; transition: background .2s; flex: 0 0 auto; box-shadow: none !important; }
-.bd-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s; }
-.bd-switch::before { display: none !important; }
-.bd-switch::after { -webkit-mask: none !important; mask: none !important; background: #fff !important; }
-.bd-switch:checked { background: var(--ok, #12a150) !important; }
-.bd-switch:checked::after { transform: translateX(16px); }
+.bd-switch { appearance: none !important; -webkit-appearance: none !important; width: 44px !important; height: 26px !important; min-width: 44px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 999px !important;
+	background: var(--l) !important; position: relative !important; cursor: pointer; transition: background .2s; flex: 0 0 auto; box-shadow: none !important; outline: none; vertical-align: middle; }
+.bd-switch::before { display: none !important; content: none !important; }
+input.bd-switch::after, input.bd-switch:checked::after { content: "" !important; position: absolute !important; top: 3px !important; left: 3px !important; right: auto !important; bottom: auto !important; width: 20px !important; height: 20px !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important;
+	background: #fff !important; box-shadow: 0 1px 3px rgba(0,0,0,.3) !important; transition: transform .2s; -webkit-mask: none !important; mask: none !important; transform: none; }
+input.bd-switch:checked { background: var(--ok, #12a150) !important; }
+input.bd-switch:checked::after { transform: translateX(18px) !important; }
+.bd-client { cursor: pointer; }
+.bd-client:active { opacity: .7; }
+.bd-client-name.guess { color: var(--m); font-weight: 500; }
 .bd-client-ico.wifi { background: var(--as); color: var(--a); }
 .bd-client-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bd-client-link { display: flex; align-items: center; gap: 8px; }
@@ -206,7 +211,7 @@ return view.extend({
 		return Promise.all([
 			callIfaces(), callDevices(), callWireless(), callHints(), callLeases(),
 			callSysInfo(), callBoard(), L.resolveDefault(fs.read('/proc/net/arp'), ''),
-			uci.load('wireless').catch(() => null),
+			uci.load('wireless').catch(() => null), uci.load('dhcp').catch(() => null),
 			Promise.all(SERVICES.map(s => Promise.all([ L.resolveDefault(callService(s[0]), {}), L.resolveDefault(fs.stat('/etc/init.d/' + s[0]), null) ])))
 		]).then(r => this.loadAssoc(r[2]).then(assoc => r.concat([ assoc ])));
 	},
@@ -374,14 +379,27 @@ return view.extend({
 		});
 		assoc.forEach(a => add(a.mac, { wifi: true, online: true, wired: false, band: a.band, signal: a.signal, rate: a.rx?.rate }));
 
-		const list = Object.values(byMac).filter(c => c.online);
-		list.sort((a, b) => (b.wifi ? 1 : 0) - (a.wifi ? 1 : 0) || (b.signal || -999) - (a.signal || -999) || String(a.name || a.ip).localeCompare(String(b.name || b.ip)));
+		/* Свои имена из «Списка устройств» важнее всего */
+		uci.sections('dhcp', 'host').forEach(h => [].concat(h.mac || []).forEach(m => {
+			m = String(m).toUpperCase();
+			if (byMac[m] && h.name) byMac[m].label = h.name;
+		}));
 
-		const rows = list.map(c => E('div', { 'class': 'bd-client' }, [
+		const list = Object.values(byMac).filter(c => c.online);
+		list.forEach(c => {
+			const n = c.label || (c.name && c.name != '*' ? c.name : null);
+			if (n) { c.title = n; return; }
+			c.guess = true;
+			c.title = oui.guess(c.mac);
+			c.hint = !oui.vendor(c.mac) && oui.isRandom(c.mac) ? 'скрытый MAC' : null;
+		});
+		list.sort((a, b) => (b.wifi ? 1 : 0) - (a.wifi ? 1 : 0) || (b.signal || -999) - (a.signal || -999) || String(a.title).localeCompare(String(b.title)));
+
+		const rows = list.map(c => E('div', { 'class': 'bd-client', 'title': 'Нажмите, чтобы дать имя', 'click': () => this.rename(c) }, [
 			E('span', { 'class': 'bd-client-ico' + (c.wifi ? ' wifi' : '') }, [ ico(c.wifi ? 'wifi' : 'cable') ]),
 			E('div', { 'class': 'bd-client-main' }, [
-				E('div', { 'class': 'bd-client-name' }, [ c.name && c.name != '*' ? c.name : (c.ip || c.mac) ]),
-				E('div', { 'class': 'bd-sub' }, [ [ c.ip, c.mac ].filter(x => x).join(' · ') ])
+				E('div', { 'class': 'bd-client-name' + (c.guess ? ' guess' : '') }, [ c.title ]),
+				E('div', { 'class': 'bd-sub' }, [ [ c.ip, c.hint, c.mac ].filter(x => x).join(' · ') ])
 			]),
 			E('div', { 'class': 'bd-client-link' }, c.wifi
 				? [ E('span', { 'class': 'bd-tag' }, [ c.band ]), signalBars(c.signal) ]
@@ -390,6 +408,35 @@ return view.extend({
 
 		return card('Устройства в сети', rows.length ? rows : [ E('div', { 'class': 'bd-empty' }, [ 'Нет активных устройств' ]) ],
 			E('span', { 'class': 'bd-count' }, [ String(list.length) ]));
+	},
+
+	rename(c) {
+		const input = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'maxlength': 63,
+			'placeholder': 'Например: Телевизор в зале', 'value': c.label || (c.guess ? '' : c.title) });
+		const save = () => {
+			const n = input.value.trim().replace(/[^\wА-Яа-яЁё .\-]/g, '').trim();
+			let sid = uci.sections('dhcp', 'host').filter(h => [].concat(h.mac || []).some(m => String(m).toUpperCase() == c.mac))[0]?.['.name'];
+			if (!sid && !n) return ui.hideModal();
+			if (!sid) { sid = uci.add('dhcp', 'host'); uci.set('dhcp', sid, 'mac', c.mac); }
+			uci.set('dhcp', sid, 'name', n || null);
+			if (!n && !uci.get('dhcp', sid, 'ip')) uci.remove('dhcp', sid);
+			ui.showModal('Сохраняю…', [ E('p', { 'class': 'spinning' }, [ 'Запоминаю имя устройства' ]) ]);
+			return bk.applyNow().then(() => location.reload(), e => {
+				ui.hideModal();
+				ui.addNotification(null, E('p', {}, [ e.message ]), 'danger');
+			});
+		};
+		input.addEventListener('keydown', ev => { if (ev.key == 'Enter') save(); });
+		ui.showModal('Имя устройства', [
+			E('p', {}, [ [ c.ip, c.mac ].filter(x => x).join(' · ') ]),
+			input,
+			E('p', { 'class': 'bd-sub', 'style': 'margin-top:8px' }, [ 'Имя сохранится на роутере и будет видно в списках устройств. Пустое поле — убрать имя.' ]),
+			E('div', { 'class': 'right' }, [
+				E('button', { 'class': 'btn', 'click': ui.hideModal }, [ 'Отмена' ]), ' ',
+				E('button', { 'class': 'btn cbi-button-positive important', 'click': save }, [ 'Сохранить' ])
+			])
+		]);
+		setTimeout(() => input.focus(), 50);
 	},
 
 	/* ---------- Порты ---------- */
@@ -461,7 +508,7 @@ return view.extend({
 	},
 
 	render(data) {
-		const [ ifaces, devices, wireless, hints, leases, info, board, arp, , services, assoc ] = data;
+		const [ ifaces, devices, wireless, hints, leases, info, board, arp, , , services, assoc ] = data;
 
 		const view = E('div', { 'class': 'bd' }, [
 			E('style', {}, [ CSS ]),
