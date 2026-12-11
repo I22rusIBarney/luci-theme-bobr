@@ -77,7 +77,7 @@ const CSS = `
 .bd-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s; }
 .bd-switch::before { display: none !important; }
 .bd-switch::after { -webkit-mask: none !important; mask: none !important; background: #fff !important; }
-.bd-switch:checked { background: var(--a) !important; }
+.bd-switch:checked { background: var(--ok, #12a150) !important; }
 .bd-switch:checked::after { transform: translateX(16px); }
 .bd-client-ico.wifi { background: var(--as); color: var(--a); }
 .bd-client-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -156,7 +156,7 @@ const ICON = {
 	wifi:  'M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0M12 20h.01',
 	cable: 'M7 3v5M17 3v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v2',
 	globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
-	port:  'M4 6h16v12H4zM8 18v-3h8v3M8 10h.01M12 10h.01M16 10h.01',
+	port:  'M5 6h14v9h-3.5v3h-7v-3H5zM9 9v2.2M11 9v2.2M13 9v2.2M15 9v2.2',
 	ext:   'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'
 };
 
